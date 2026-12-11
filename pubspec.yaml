@@ -1,7 +1,7 @@
 name: lightweight_baby
 description: "Lightweight Baby - offline strength training tracker."
 publish_to: 'none'
-version: 1.0.1+2
+version: 1.1.0+3
 
 environment:
   sdk: ^3.14.3
@@ -13,6 +13,8 @@ dependencies:
     sdk: flutter
   flutter_local_notifications: ^23.0.4
   flutter_timezone: ^5.1.1
+  google_sign_in: ^7.2.0
+  http: ^1.6.0
   intl: ^0.20.3
   material_ui: ^1.1.0
   path_provider: ^2.1.6

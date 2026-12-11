@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../cloud/drive_backup.dart';
 import '../csv_io.dart';
 import '../notifications.dart';
 import '../store.dart';
@@ -178,6 +179,8 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => setupReminder(context),
               ),
           ]),
+          const SectionTitle('Google Drive backup'),
+          const DriveBackupCard(),
           const SectionTitle('Data'),
           _group([
             ListTile(
@@ -212,9 +215,9 @@ class SettingsScreen extends StatelessWidget {
           _group([
             const ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text('Lightweight Baby v1.0'),
+              title: Text('Lightweight Baby v1.1'),
               subtitle: Text(
-                'All data stays on this phone.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',
+                'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',
                 style: TextStyle(color: C.text3),
               ),
             ),
@@ -239,5 +242,138 @@ class SettingsScreen extends StatelessWidget {
     borderRadius: BorderRadius.circular(18),
     clipBehavior: Clip.antiAlias,
     child: Column(children: children),
+  );
+}
+
+/// Connect / status / manual backup for Google Drive.
+class DriveBackupCard extends StatelessWidget {
+  const DriveBackupCard({super.key});
+
+  String _ago(DateTime t) {
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 1) return 'just now';
+    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+    if (d.inHours < 24) return '${d.inHours} h ago';
+    return DateFormat('d MMM, HH:mm').format(t);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final db = DriveBackup.instance;
+    return ListenableBuilder(
+      listenable: db,
+      builder: (context, _) {
+        final children = <Widget>[];
+        if (!db.connected) {
+          children.add(
+            ListTile(
+              leading: const Icon(Icons.add_to_drive),
+              title: const Text('Connect Google Drive'),
+              subtitle: const Text(
+                'Auto-backup to the folder "Lightweight Baby" in your Drive. The app can only see files it created.',
+                style: TextStyle(color: C.text3),
+              ),
+              trailing: db.busy ? const _Spinner() : null,
+              onTap: db.busy
+                  ? null
+                  : () async {
+                      final err = await db.connect();
+                      if (context.mounted) {
+                        toast(context, err ?? 'Connected. Backup uploaded');
+                      }
+                    },
+            ),
+          );
+        } else {
+          final status = db.busy
+              ? 'Uploading…'
+              : db.lastError != null
+              ? db.lastError!
+              : db.lastBackup != null
+              ? 'Last backup ${_ago(db.lastBackup!)}'
+              : 'No backup yet';
+          children.addAll([
+            ListTile(
+              leading: Icon(
+                db.lastError != null ? Icons.cloud_off : Icons.cloud_done,
+                color: db.lastError != null ? C.red : null,
+              ),
+              title: Text(db.email ?? 'Google Drive connected'),
+              subtitle: Text(
+                status,
+                style: TextStyle(
+                  color: db.lastError != null ? C.red : C.text3,
+                ),
+              ),
+            ),
+            if (db.needsSignIn)
+              ListTile(
+                leading: const Icon(Icons.login),
+                title: const Text('Sign in again'),
+                onTap: () async {
+                  final err = await db.connect();
+                  if (context.mounted) toast(context, err ?? 'Backup uploaded');
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.cloud_upload_outlined),
+              title: const Text('Back up now'),
+              trailing: db.busy ? const _Spinner() : null,
+              onTap: db.busy
+                  ? null
+                  : () async {
+                      final err = await db.backup(interactive: true);
+                      if (context.mounted) {
+                        toast(context, err ?? 'Backup uploaded');
+                      }
+                    },
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.autorenew),
+              title: const Text('Auto backup'),
+              subtitle: const Text(
+                'After each workout, weigh-in or change, and at least daily',
+                style: TextStyle(color: C.text3),
+              ),
+              value: db.auto,
+              onChanged: db.setAuto,
+            ),
+            ListTile(
+              leading: const Icon(Icons.link_off),
+              title: const Text('Disconnect'),
+              subtitle: const Text(
+                'Files already in Drive stay there',
+                style: TextStyle(color: C.text3),
+              ),
+              onTap: () async {
+                final go = await confirm(
+                  context,
+                  'Disconnect Google Drive?',
+                  'Automatic backups stop. Files already in Drive are not deleted.',
+                  ok: 'Disconnect',
+                );
+                if (go) await db.disconnect();
+              },
+            ),
+          ]);
+        }
+        return Material(
+          color: C.card,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: children),
+        );
+      },
+    );
+  }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner();
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: 20,
+    height: 20,
+    child: CircularProgressIndicator(strokeWidth: 2),
   );
 }

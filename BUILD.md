@@ -24,3 +24,12 @@ install the update over the old app (and the user would lose local data).
 - assets/exercises.json + assets/ex/*.jpg  exercise library (Free Exercise DB, Unlicense)
 - tools/                scripts that generated the library and the logo
 - test/goldens/*.png    rendered screens (fonts in chips/buttons render as boxes in tests only)
+
+## Google Drive backup (v1.1+)
+Needs a Google Cloud project with the Drive API enabled and an OAuth client of type
+Android: package `com.lightweightbaby.app`, SHA-1 of the release cert
+`8E:41:03:53:8F:CB:16:30:EC:F2:AB:EA:8F:C4:4A:E7:86:2A:F2:78`. No client id or secret
+lives in the code (Android authorizes by package + certificate). Publish the consent
+screen ("In production"), otherwise Google expires the grant every 7 days.
+
+The keystore and android/key.properties are git-ignored; they are kept outside the repo.

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cloud/drive_backup.dart';
 import 'notifications.dart';
 import 'screens/body_weight.dart';
 import 'screens/home.dart';
@@ -73,6 +74,9 @@ class _SplashGateState extends State<SplashGate> {
         .catchError((Object e) {
           debugPrint('Reminder init failed: $e');
         });
+    DriveBackup.instance.start().catchError((Object e) {
+      debugPrint('Drive backup start failed: $e');
+    });
     if (mounted) setState(() => _introDone = true);
   }
 
