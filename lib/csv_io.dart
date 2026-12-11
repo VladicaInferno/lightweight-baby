@@ -160,7 +160,8 @@ class CsvIO {
       });
     }
     st.settings.toJson().forEach((k, v) {
-      if (k == 'activePlanId') return;
+      // per-phone UI state, not data
+      if (k == 'activePlanId' || k == 'onboarded' || k == 'seenHints') return;
       rows.add({'record': 'setting', 'name': k, 'value': v});
     });
 
@@ -460,7 +461,13 @@ class CsvIO {
     for (final m in recs.where((m) => g(m, 'record') == 'setting')) {
       final k = g(m, 'name'), v = g(m, 'value');
       // healthConnect is a per-phone permission, not data
-      if (!sj.containsKey(k) || k == 'activePlanId' || k == 'healthConnect') {
+      if (!sj.containsKey(k) ||
+          const {
+            'activePlanId',
+            'healthConnect',
+            'onboarded',
+            'seenHints',
+          }.contains(k)) {
         continue;
       }
       final cur = sj[k];

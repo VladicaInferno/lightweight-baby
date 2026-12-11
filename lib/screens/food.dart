@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../food/food_ai.dart';
+import '../onboarding/hints.dart';
 import '../food/meal.dart';
 import '../food/nutrition.dart';
 import '../health/health_sync.dart';
@@ -103,6 +104,14 @@ class _FoodScreenState extends State<FoodScreen> {
               children: [
                 _dayBar(),
                 const SizedBox(height: 10),
+                HintCard(
+                  id: Hints.food,
+                  icon: Icons.photo_camera_outlined,
+                  title: tr('Food'),
+                  text: tr(
+                    'Add a meal with a photo or a short text like "buckwheat 200 g, 2 eggs". Claude estimates calories and macros, you can correct everything. Needs your own Anthropic API key in Settings → Food AI.',
+                  ),
+                ),
                 if (!n.profileComplete) ...[
                   _Banner(
                     icon: Icons.person_add_alt_1_outlined,

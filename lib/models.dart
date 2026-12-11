@@ -369,6 +369,9 @@ class AppSettings {
   int kcalTarget; // 0 = automatic
   String aiModel; // haiku | sonnet
   String language; // en | uk
+  // first-run welcome and one-time hint cards (v1.4)
+  bool onboarded;
+  List<String> seenHints;
 
   AppSettings({
     this.activePlanId,
@@ -387,7 +390,9 @@ class AppSettings {
     this.kcalTarget = 0,
     this.aiModel = 'haiku',
     this.language = 'en',
-  });
+    this.onboarded = false,
+    List<String>? seenHints,
+  }) : seenHints = seenHints ?? [];
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
     activePlanId: j['activePlanId'],
@@ -406,6 +411,9 @@ class AppSettings {
     kcalTarget: _i(j['kcalTarget']) ?? 0,
     aiModel: j['aiModel'] ?? 'haiku',
     language: j['language'] == 'uk' ? 'uk' : 'en',
+    // Data saved before v1.4 has no flag: those users already know the app.
+    onboarded: j['onboarded'] ?? j.isNotEmpty,
+    seenHints: [for (final h in (j['seenHints'] as List? ?? const [])) '$h'],
   );
 
   Map<String, dynamic> toJson() => {
@@ -425,6 +433,8 @@ class AppSettings {
     'kcalTarget': kcalTarget,
     'aiModel': aiModel,
     'language': language,
+    'onboarded': onboarded,
+    'seenHints': seenHints,
   };
 }
 

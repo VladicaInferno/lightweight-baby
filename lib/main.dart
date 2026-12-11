@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'cloud/drive_backup.dart';
 import 'health/health_sync.dart';
 import 'notifications.dart';
+import 'onboarding/welcome.dart';
 import 'screens/body_weight.dart';
 import 'screens/food.dart';
 import 'screens/home.dart';
@@ -45,6 +46,7 @@ class LightweightBabyApp extends StatelessWidget {
         Intl.defaultLocale = dateLocale;
         return MaterialApp(
           title: 'Lightweight Baby',
+          navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           darkTheme: buildTheme(),
@@ -102,9 +104,20 @@ class _SplashGateState extends State<SplashGate> {
 
   @override
   Widget build(BuildContext context) {
+    final Widget child;
+    if (!_introDone) {
+      child = const SplashScreen();
+    } else if (!AppStore.instance.settings.onboarded) {
+      child = WelcomeFlow(
+        key: const ValueKey('welcome'),
+        onDone: () => setState(() {}),
+      );
+    } else {
+      child = const HomeShell();
+    }
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 500),
-      child: _introDone ? const HomeShell() : const SplashScreen(),
+      child: child,
     );
   }
 }
