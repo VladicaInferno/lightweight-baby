@@ -5,6 +5,7 @@ import 'cloud/drive_backup.dart';
 import 'health/health_sync.dart';
 import 'notifications.dart';
 import 'screens/body_weight.dart';
+import 'screens/food.dart';
 import 'screens/home.dart';
 import 'screens/progress.dart';
 import 'screens/settings.dart';
@@ -118,7 +119,7 @@ class _HomeShellState extends State<HomeShell> {
   void _onWeighIn() {
     if (!Reminders.openWeighIn.value || !mounted) return;
     Reminders.openWeighIn.value = false;
-    setState(() => _tab = 2);
+    setState(() => _tab = 3);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) logBodyWeight(context);
     });
@@ -140,6 +141,8 @@ class _HomeShellState extends State<HomeShell> {
             // ignore: prefer_const_constructors
             ProgressScreen(),
             // ignore: prefer_const_constructors
+            FoodScreen(),
+            // ignore: prefer_const_constructors
             BodyWeightScreen(),
             // ignore: prefer_const_constructors
             SettingsScreen(),
@@ -158,6 +161,11 @@ class _HomeShellState extends State<HomeShell> {
               icon: Icon(Icons.insights_outlined),
               selectedIcon: Icon(Icons.insights),
               label: 'Progress',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.restaurant_outlined),
+              selectedIcon: Icon(Icons.restaurant),
+              label: 'Food',
             ),
             NavigationDestination(
               icon: Icon(Icons.monitor_weight_outlined),

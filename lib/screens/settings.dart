@@ -15,6 +15,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'body_weight.dart';
+import 'food_setup.dart';
 import 'library.dart';
 import 'plans.dart';
 import 'watch.dart';
@@ -180,6 +181,8 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => setupReminder(context),
               ),
           ]),
+          const SectionTitle('Food AI'),
+          const FoodAiCard(),
           const SectionTitle('Smartwatch'),
           const HealthConnectCard(),
           const SectionTitle('Google Drive backup'),
@@ -218,9 +221,9 @@ class SettingsScreen extends StatelessWidget {
           _group([
             const ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text('Lightweight Baby v1.1'),
+              title: Text('Lightweight Baby v1.3'),
               subtitle: Text(
-                'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',
+                'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder. Meal photos are sent to the Claude API (Anthropic) only when you ask for an estimate.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',
                 style: TextStyle(color: C.text3),
               ),
             ),

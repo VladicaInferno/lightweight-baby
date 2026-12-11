@@ -359,6 +359,15 @@ class AppSettings {
   bool showWarmups;
   bool keepScreenOn;
   bool healthConnect;
+  // nutrition profile (v1.3)
+  String sex; // male | female | '' (not set)
+  int birthYear; // 0 = not set
+  int heightCm; // 0 = not set
+  String activity; // sedentary | light | moderate | active | very
+  String goal; // cut | maintain | bulk
+  int goalRateG; // planned change, grams per week (always positive)
+  int kcalTarget; // 0 = automatic
+  String aiModel; // haiku | sonnet
 
   AppSettings({
     this.activePlanId,
@@ -368,6 +377,14 @@ class AppSettings {
     this.showWarmups = true,
     this.keepScreenOn = true,
     this.healthConnect = false,
+    this.sex = '',
+    this.birthYear = 0,
+    this.heightCm = 0,
+    this.activity = 'light',
+    this.goal = 'maintain',
+    this.goalRateG = 400,
+    this.kcalTarget = 0,
+    this.aiModel = 'haiku',
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -378,6 +395,14 @@ class AppSettings {
     showWarmups: j['showWarmups'] ?? true,
     keepScreenOn: j['keepScreenOn'] ?? true,
     healthConnect: j['healthConnect'] == true || j['healthConnect'] == 'true',
+    sex: j['sex'] ?? '',
+    birthYear: _i(j['birthYear']) ?? 0,
+    heightCm: _i(j['heightCm']) ?? 0,
+    activity: j['activity'] ?? 'light',
+    goal: j['goal'] ?? 'maintain',
+    goalRateG: _i(j['goalRateG']) ?? 400,
+    kcalTarget: _i(j['kcalTarget']) ?? 0,
+    aiModel: j['aiModel'] ?? 'haiku',
   );
 
   Map<String, dynamic> toJson() => {
@@ -388,6 +413,14 @@ class AppSettings {
     'showWarmups': showWarmups,
     'keepScreenOn': keepScreenOn,
     'healthConnect': healthConnect,
+    'sex': sex,
+    'birthYear': birthYear,
+    'heightCm': heightCm,
+    'activity': activity,
+    'goal': goal,
+    'goalRateG': goalRateG,
+    'kcalTarget': kcalTarget,
+    'aiModel': aiModel,
   };
 }
 

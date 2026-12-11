@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
+import 'food/meal.dart';
 import 'models.dart';
 import 'seed.dart';
 
@@ -22,8 +23,11 @@ class AppStore extends ChangeNotifier {
   Session? active;
   List<BodyWeightEntry> bodyWeights = []; // sorted by date
   AppSettings settings = AppSettings();
+  List<Meal> meals = []; // sorted by time
+  Map<String, DayEnergy> dayEnergy = {}; // by dateKey, from Health Connect
 
   File? _file;
+  Directory? _dir;
   bool loaded = false;
 
   // ---------------------------------------------------------------- loading
@@ -37,6 +41,7 @@ class AppStore extends ChangeNotifier {
       _builtIn[ex.id] = ex;
     }
     final d = dir ?? await getApplicationDocumentsDirectory();
+    _dir = d;
     _file = File('${d.path}/lightweight_baby_data.json');
     if (await _file!.exists()) {
       try {
@@ -85,6 +90,16 @@ class AppStore extends ChangeNotifier {
       Map<String, dynamic>.from(j['settings'] ?? const {}),
     );
     sessions.sort((a, b) => a.start.compareTo(b.start));
+    meals =
+        (j['meals'] as List? ?? [])
+            .map((e) => Meal.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+          ..sort((a, b) => a.time.compareTo(b.time));
+    dayEnergy = {};
+    for (final e in (j['dayEnergy'] as List? ?? [])) {
+      final de = DayEnergy.fromJson(Map<String, dynamic>.from(e));
+      dayEnergy[dateKey(de.date)] = de;
+    }
   }
 
   Map<String, dynamic> toJson() => {
@@ -95,6 +110,8 @@ class AppStore extends ChangeNotifier {
     'active': active?.toJson(),
     'bodyWeights': bodyWeights.map((e) => e.toJson()).toList(),
     'settings': settings.toJson(),
+    'meals': meals.map((e) => e.toJson()).toList(),
+    'dayEnergy': dayEnergy.values.map((e) => e.toJson()).toList(),
   };
 
   Future<void>? _pending;
@@ -351,6 +368,55 @@ class AppStore extends ChangeNotifier {
     return null;
   }
 
+  // ------------------------------------------------------------------ food
+
+  /// Folder with meal photos (app private storage).
+  Future<Directory> photoDir() async {
+    final base = _dir ?? await getApplicationDocumentsDirectory();
+    final d = Directory('${base.path}/food_photos');
+    if (!await d.exists()) await d.create(recursive: true);
+    return d;
+  }
+
+  Future<File?> photoFile(Meal m) async {
+    if (m.photo == null) return null;
+    final f = File('${(await photoDir()).path}/${m.photo}');
+    return await f.exists() ? f : null;
+  }
+
+  List<Meal> mealsOn(DateTime day) {
+    final d = dateOnly(day);
+    return meals.where((m) => dateOnly(m.time) == d).toList();
+  }
+
+  void upsertMeal(Meal m) {
+    meals.removeWhere((x) => x.id == m.id);
+    meals.add(m);
+    meals.sort((a, b) => a.time.compareTo(b.time));
+    changed();
+  }
+
+  Future<void> deleteMeal(String id) async {
+    final i = meals.indexWhere((m) => m.id == id);
+    if (i < 0) return;
+    final m = meals.removeAt(i);
+    changed();
+    try {
+      final f = await photoFile(m);
+      await f?.delete();
+    } catch (_) {}
+  }
+
+  void putDayEnergy(List<DayEnergy> list) {
+    for (final e in list) {
+      dayEnergy[dateKey(e.date)] = e;
+    }
+    // keep a year
+    final cut = DateTime.now().subtract(const Duration(days: 400));
+    dayEnergy.removeWhere((_, e) => e.date.isBefore(cut));
+    changed();
+  }
+
   // --------------------------------------------------------------- testing
 
   @visibleForTesting
@@ -361,5 +427,7 @@ class AppStore extends ChangeNotifier {
     active = null;
     bodyWeights = [];
     settings = AppSettings();
+    meals = [];
+    dayEnergy = {};
   }
 }

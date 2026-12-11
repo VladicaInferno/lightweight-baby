@@ -294,6 +294,20 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
         AnalysisExport.bodyWeight(st),
         'text/csv',
       );
+      await api.put(folder, 'food.csv', AnalysisExport.food(st), 'text/csv');
+      await api.put(
+        folder,
+        'daily_nutrition.csv',
+        AnalysisExport.dailyNutrition(st),
+        'text/csv',
+      );
+      await api.put(
+        folder,
+        'profile.csv',
+        AnalysisExport.profile(st),
+        'text/csv',
+      );
+      await _uploadPhotos(api, folder);
       await api.put(
         folder,
         'README.md',
@@ -309,6 +323,37 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       api.close();
     }
+  }
+}
+
+/// Uploads meal photos that are not in Drive yet (or renames them when the
+/// meal time was changed). Each photo is uploaded only once.
+Future<void> _uploadPhotos(DriveApi api, String folder) async {
+  final st = AppStore.instance;
+  final names = AnalysisExport.photoNames(st);
+  final pending = st.meals
+      .where((m) => names[m.id] != null && m.photoDrive != names[m.id])
+      .toList();
+  if (pending.isEmpty) return;
+  final food = await api.ensureFolder('food', folder);
+  var changed = false;
+  try {
+    for (final m in pending) {
+      final f = await st.photoFile(m);
+      if (f == null) continue;
+      final name = names[m.id]!;
+      final old = m.photoDrive;
+      if (old != null && await api.rename(food, old, name)) {
+        // renamed in place
+      } else {
+        await api.putBytes(food, name, await f.readAsBytes(), 'image/jpeg');
+      }
+      m.photoDrive = name;
+      changed = true;
+    }
+  } finally {
+    // saved quietly: this is bookkeeping, not a change worth a new backup
+    if (changed) await st.save();
   }
 }
 
@@ -383,19 +428,37 @@ class DriveApi {
     return jsonDecode(r.body)['id'] as String;
   }
 
+  /// Renames [from] to [to] inside [parent]. False when [from] is not there.
+  Future<bool> rename(String parent, String from, String to) async {
+    final id = await _find(from, parent);
+    if (id == null) return false;
+    final existing = await _find(to, parent);
+    if (existing != null) return true; // already there
+    final r = await _c.patch(
+      Uri.parse('${DriveBackup._api}/files/$id?fields=id'),
+      headers: {..._h, 'Content-Type': 'application/json; charset=utf-8'},
+      body: jsonEncode({'name': to}),
+    );
+    _check(r, 'Rename $from');
+    return true;
+  }
+
   /// Creates or overwrites [name] inside [parent].
-  Future<void> put(
+  Future<void> put(String parent, String name, String content, String mime) =>
+      putBytes(parent, name, utf8.encode(content), '$mime; charset=utf-8');
+
+  /// Creates or overwrites [name] inside [parent] with raw bytes.
+  Future<void> putBytes(
     String parent,
     String name,
-    String content,
+    List<int> bytes,
     String mime,
   ) async {
-    final bytes = utf8.encode(content);
     final id = await _find(name, parent);
     if (id != null) {
       final r = await _c.patch(
         Uri.parse('${DriveBackup._upload}/files/$id?uploadType=media'),
-        headers: {..._h, 'Content-Type': '$mime; charset=utf-8'},
+        headers: {..._h, 'Content-Type': mime},
         body: bytes,
       );
       _check(r, 'Upload $name');
@@ -405,12 +468,12 @@ class DriveApi {
     final meta = jsonEncode({
       'name': name,
       'parents': [parent],
-      'mimeType': mime,
+      'mimeType': mime.split(';').first,
     });
     final body = <int>[
       ...utf8.encode(
         '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'
-        '$meta\r\n--$boundary\r\nContent-Type: $mime; charset=utf-8\r\n\r\n',
+        '$meta\r\n--$boundary\r\nContent-Type: $mime\r\n\r\n',
       ),
       ...bytes,
       ...utf8.encode('\r\n--$boundary--\r\n'),
