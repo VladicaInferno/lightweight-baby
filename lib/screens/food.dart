@@ -135,7 +135,8 @@ class _FoodScreenState extends State<FoodScreen> {
                     icon: Icons.favorite_border,
                     title: tr('Allow steps & resting calories'),
                     text: tr(
-                      'Health Connect needs two more permissions for the daily balance.',
+                      '{0} needs two more permissions for the daily balance.',
+                      [HealthSync.healthName],
                     ),
                     onTap: () async {
                       final err = await HealthSync.instance.connect();

@@ -85,7 +85,7 @@ const uk = <String, String>{
   'Claude sees no food here. Try another photo.':
       'Claude не бачить тут їжі. Спробуй інше фото.',
   'Connect Google Drive': 'Підключити Google Диск',
-  'Connect Health Connect': 'Підключити Health Connect',
+  'Connect {0}': 'Підключити {0}',
   'Connected. Backup uploaded': 'Підключено. Бекап завантажено',
   'Connected. {0} watch workouts found':
       'Підключено. Знайдено тренувань з годинника: {0}',
@@ -186,12 +186,12 @@ const uk = <String, String>{
   'Forearms': 'Передпліччя',
   'Forecast': 'Прогноз',
   'From your watch (optional)': 'З годинника (необов’язково)',
-  'From {0} via Health Connect': 'З {0} через Health Connect',
+  'From {0} via {1}': 'З {0} через {1}',
   'From {0}: {1}, {2}': 'З {0}: {1}, {2}',
   'Gain {0} kg per week ({1} kcal/day surplus)':
       'Набирати {0} кг на тиждень (профіцит {1} ккал/день)',
   'Get a push every morning': 'Сповіщення щоранку',
-  'Get from Health Connect': 'Взяти з Health Connect',
+  'Get from {0}': 'Взяти з {0}',
   'Glutes': 'Сідниці',
   'Goal': 'Ціль',
   'Google Drive API is not enabled in the Google Cloud project':
@@ -202,12 +202,12 @@ const uk = <String, String>{
   'Google sign-in failed: {0}': 'Вхід у Google не вдався: {0}',
   'HOW TO': 'ЯК ВИКОНУВАТИ',
   'Hard training 6–7 days a week': 'Важкі тренування 6–7 днів на тиждень',
-  'Health Connect connected': 'Health Connect підключено',
+  '{0} connected': '{0} підключено',
   'Health Connect is Android only': 'Health Connect працює лише на Android',
   'Health Connect is not available on this phone':
       'Health Connect недоступний на цьому телефоні',
-  'Health Connect needs two more permissions for the daily balance.':
-      'Для балансу дня Health Connect потрібні ще два дозволи.',
+  '{0} needs two more permissions for the daily balance.':
+      'Для балансу дня {0} потрібні ще два дозволи.',
   'Health Connect: {0}': 'Health Connect: {0}',
   'Height': 'Зріст',
   'History': 'Історія',
@@ -290,7 +290,8 @@ const uk = <String, String>{
   'No plans yet': 'Планів ще немає',
   'No watch workout found yet': 'Тренування з годинника ще не знайдено',
   'No watch workout linked yet': 'Тренування з годинника ще не прив’язано',
-  'No watch workouts in Health Connect yet.\n\nIn Mi Fitness: Profile → Health Connect (or Third-party data) → turn on sync.': 'У Health Connect ще немає тренувань з годинника.\n\nУ Mi Fitness: Профіль → Health Connect (або Дані сторонніх сервісів) → увімкни синхронізацію.',
+  'No watch workouts in {0} yet.': 'У {0} ще немає тренувань з годинника.',
+  'In Mi Fitness: Profile → Health Connect (or Third-party data) → turn on sync.': 'У Mi Fitness: Профіль → Health Connect (або Дані сторонніх сервісів) → увімкни синхронізацію.',
   'No workouts in the app yet': 'У застосунку ще немає тренувань',
   'No workouts yet. Go lift!': 'Тренувань ще немає. Час тягати залізо!',
   'Not enough credit. Top up at console.anthropic.com → Billing.':
@@ -387,7 +388,7 @@ const uk = <String, String>{
   'The API key is not valid. Check it in Settings.':
       'Ключ API недійсний. Перевір його в Налаштуваннях.',
   'The answer was cut off. Try again.': 'Відповідь обірвалася. Спробуй ще раз.',
-  'The app stops reading watch workouts. To remove the permission, open Health Connect.': 'Застосунок перестане читати тренування з годинника. Щоб забрати дозвіл, відкрий Health Connect.',
+  'The app stops reading watch workouts. To remove the permission, open {0}.': 'Застосунок перестане читати тренування з годинника. Щоб забрати дозвіл, відкрий {0}.',
   'The plan will be removed. Your workout history stays.':
       'План буде видалено. Історія тренувань залишиться.',
   'The scale agrees with your food log.':
@@ -410,9 +411,9 @@ const uk = <String, String>{
   'Trend': 'Тренд',
   'Triceps': 'Трицепс',
   'Turn off': 'Вимкнути',
-  'Turn off Health Connect?': 'Вимкнути Health Connect?',
+  'Turn off {0}?': 'Вимкнути {0}?',
   'Uploading…': 'Завантаження…',
-  'Used only when there is no watch data in Health Connect. With the watch the app counts resting energy + active calories it measured.': 'Використовується, лише коли в Health Connect немає даних з годинника. З годинником застосунок рахує базовий обмін + виміряні активні калорії.',
+  'Used only when there is no watch data in {0}. With the watch the app counts resting energy + active calories it measured.': 'Використовується, лише коли в {0} немає даних з годинника. З годинником застосунок рахує базовий обмін + виміряні активні калорії.',
   'Very active': 'Дуже активна',
   'Volume': 'Об’єм',
   'WARM-UP 1': 'РОЗМИНКА 1',
@@ -424,7 +425,7 @@ const uk = <String, String>{
   'Watch average of the last week, or BMR × activity':
       'Середнє з годинника за тиждень, або BMR × активність',
   'Watch workout': 'Тренування з годинника',
-  'Watch workout not in Health Connect yet. Stop it on the watch and let Mi Fitness sync – the app adds the numbers later by itself.': 'Тренування з годинника ще немає в Health Connect. Зупини його на годиннику й дай Mi Fitness синхронізуватися – застосунок додасть цифри пізніше сам.',
+  'Watch workout not in {0} yet. Stop it on the watch and let Mi Fitness sync – the app adds the numbers later by itself.': 'Тренування з годинника ще немає в {0}. Зупини його на годиннику й дай Mi Fitness синхронізуватися – застосунок додасть цифри пізніше сам.',
   'Watch workouts': 'Тренування з годинника',
   'Weigh in 3+ times / week': 'Зважуйся 3+ рази на тиждень',
   'Weigh-in reminder': 'Нагадування про зважування',
@@ -487,6 +488,20 @@ const uk = <String, String>{
   '{0} weigh-ins, 3 weeks': 'Зважувань: {0}, 3 тижні',
   '{0} · {1} sets': '{0} · {1} підх.',
   '{0} · {1}/{2} done': '{0} · виконано {1}/{2}',
+  // iOS / platform name ({0} = Health Connect or Apple Health)
+  '{0} is not supported on this device':
+      '{0} не підтримується на цьому пристрої',
+  '{0}: {1}': '{0}: {1}',
+  'No access to {0}. Tap "Permissions"':
+      'Немає доступу до {0}. Натисни «Дозволи»',
+  'In Mi Fitness (or your watch app): Profile → Apple Health → turn on sync.': 'У Mi Fitness (або застосунку годинника): Профіль → Apple Health → увімкни синхронізацію.',
+  'Apple Health is not available in this install. Apps installed with AltStore / SideStore and a free Apple ID often cannot use HealthKit. Enter duration and calories by hand after the workout.': 'Apple Health недоступний у цій установці. Застосунки, встановлені через AltStore / SideStore з безкоштовним Apple ID, часто не мають доступу до HealthKit. Вводь тривалість і калорії вручну після тренування.',
+  'Not available in this build': 'Недоступно в цій збірці',
+  'Use "Export to file (CSV)" below to keep a backup.':
+      'Для резервної копії використовуй «Експорт у файл (CSV)» нижче.',
+  'Google Drive backup is not set up in this build':
+      'Резервне копіювання в Google Drive не налаштоване в цій збірці',
+  'Sign-in canceled.': 'Вхід скасовано.',
 };
 
 /// Built-in exercise names by exercise id.

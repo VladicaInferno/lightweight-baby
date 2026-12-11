@@ -50,7 +50,7 @@ class HealthConnectCard extends StatelessWidget {
           children.add(
             ListTile(
               leading: const Icon(Icons.watch),
-              title: Text(tr('Connect Health Connect')),
+              title: Text(tr('Connect {0}', [HealthSync.healthName])),
               subtitle: Text(
                 tr(
                   'Calories, heart rate and time from your watch (Mi Fitness, Galaxy Watch, Pixel Watch…) are added to your workouts automatically. Read only.',
@@ -91,7 +91,7 @@ class HealthConnectCard extends StatelessWidget {
                 hs.lastError != null ? Icons.watch_off_outlined : Icons.watch,
                 color: hs.lastError != null ? C.red : null,
               ),
-              title: Text(tr('Health Connect connected')),
+              title: Text(tr('{0} connected', [HealthSync.healthName])),
               subtitle: Text(
                 status,
                 style: TextStyle(color: hs.lastError != null ? C.red : C.text3),
@@ -153,9 +153,10 @@ class HealthConnectCard extends StatelessWidget {
               onTap: () async {
                 if (await confirm(
                   context,
-                  tr('Turn off Health Connect?'),
+                  tr('Turn off {0}?', [HealthSync.healthName]),
                   tr(
-                    'The app stops reading watch workouts. To remove the permission, open Health Connect.',
+                    'The app stops reading watch workouts. To remove the permission, open {0}.',
+                    [HealthSync.healthName],
                   ),
                   ok: tr('Turn off'),
                 )) {
@@ -207,9 +208,8 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
                     ? const CircularProgressIndicator()
                     : Text(
                         hs.lastError ??
-                            tr(
-                              'No watch workouts in Health Connect yet.\n\nIn Mi Fitness: Profile → Health Connect (or Third-party data) → turn on sync.',
-                            ),
+                            '${tr('No watch workouts in {0} yet.', [HealthSync.healthName])}'
+                                '\n\n${HealthSync.watchAppHint}',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: C.text2),
                       ),
@@ -375,7 +375,7 @@ class WatchLinkTile extends StatelessWidget {
     if (s.watchId == null && !hs.enabled) return const SizedBox.shrink();
     final w = hs.recent.where((x) => x.id == s.watchId).firstOrNull;
     final text = s.watchId != null
-        ? tr('From {0} via Health Connect', [
+        ? tr('From {0} via {1}', [
             w?.sourceLabel ??
                 WatchWorkout(
                   id: '',

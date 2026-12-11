@@ -301,7 +301,18 @@ class DriveBackupCard extends StatelessWidget {
       listenable: db,
       builder: (context, _) {
         final children = <Widget>[];
-        if (!db.connected) {
+        if (!DriveBackup.available) {
+          children.add(
+            ListTile(
+              leading: const Icon(Icons.cloud_off),
+              title: Text(tr('Not available in this build')),
+              subtitle: Text(
+                tr('Use "Export to file (CSV)" below to keep a backup.'),
+                style: const TextStyle(color: C.text3),
+              ),
+            ),
+          );
+        } else if (!db.connected) {
           children.add(
             ListTile(
               leading: const Icon(Icons.add_to_drive),

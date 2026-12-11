@@ -52,7 +52,8 @@ class _FinishScreenState extends State<FinishScreen> {
       _looking = false;
       if (w == null) {
         _watchNote = tr(
-          'Watch workout not in Health Connect yet. Stop it on the watch and let Mi Fitness sync – the app adds the numbers later by itself.',
+          'Watch workout not in {0} yet. Stop it on the watch and let Mi Fitness sync – the app adds the numbers later by itself.',
+          [HealthSync.healthName],
         );
         return;
       }
@@ -183,7 +184,7 @@ class _FinishScreenState extends State<FinishScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.watch),
-                  label: Text(tr('Get from Health Connect')),
+                  label: Text(tr('Get from {0}', [HealthSync.healthName])),
                 ),
                 if (_watchNote != null)
                   Padding(
