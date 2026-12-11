@@ -236,7 +236,13 @@ class Session {
   DateTime start;
   DateTime? end;
   int? durationMin;
-  int? calories;
+  int? calories; // active kcal (as the watch reports it)
+  int? totalKcal; // active + resting kcal
+  int? avgHr;
+  int? maxHr;
+  String? watchId; // Health Connect exercise session id, when linked
+  String? watchSource; // app that wrote it, e.g. com.mi.health
+  bool fromWatch; // created from a watch workout (no sets logged in the app)
   bool finished;
   int currentIndex;
   List<String> exerciseOrder; // exercise ids for this session
@@ -251,6 +257,12 @@ class Session {
     this.end,
     this.durationMin,
     this.calories,
+    this.totalKcal,
+    this.avgHr,
+    this.maxHr,
+    this.watchId,
+    this.watchSource,
+    this.fromWatch = false,
     this.finished = false,
     this.currentIndex = 0,
     List<String>? exerciseOrder,
@@ -267,6 +279,12 @@ class Session {
     end: j['end'] == null ? null : DateTime.parse(j['end']),
     durationMin: _i(j['durationMin']),
     calories: _i(j['calories']),
+    totalKcal: _i(j['totalKcal']),
+    avgHr: _i(j['avgHr']),
+    maxHr: _i(j['maxHr']),
+    watchId: j['watchId'],
+    watchSource: j['watchSource'],
+    fromWatch: j['fromWatch'] ?? false,
     finished: j['finished'] ?? false,
     currentIndex: _i(j['currentIndex']) ?? 0,
     exerciseOrder: List<String>.from(j['exerciseOrder'] ?? const []),
@@ -284,6 +302,12 @@ class Session {
     'end': end?.toIso8601String(),
     'durationMin': durationMin,
     'calories': calories,
+    'totalKcal': totalKcal,
+    'avgHr': avgHr,
+    'maxHr': maxHr,
+    'watchId': watchId,
+    'watchSource': watchSource,
+    'fromWatch': fromWatch,
     'finished': finished,
     'currentIndex': currentIndex,
     'exerciseOrder': exerciseOrder,
@@ -296,6 +320,10 @@ class Session {
     }
     return null;
   }
+
+  /// End time, or start + duration for workouts saved without one.
+  DateTime get endOrEstimate =>
+      end ?? start.add(Duration(minutes: durationMin ?? 60));
 
   /// Total kg lifted (weight × reps) over working sets.
   double get volume => entries.fold(
@@ -330,6 +358,7 @@ class AppSettings {
   int reminderMinute;
   bool showWarmups;
   bool keepScreenOn;
+  bool healthConnect;
 
   AppSettings({
     this.activePlanId,
@@ -338,6 +367,7 @@ class AppSettings {
     this.reminderMinute = 0,
     this.showWarmups = true,
     this.keepScreenOn = true,
+    this.healthConnect = false,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -347,6 +377,7 @@ class AppSettings {
     reminderMinute: _i(j['reminderMinute']) ?? 0,
     showWarmups: j['showWarmups'] ?? true,
     keepScreenOn: j['keepScreenOn'] ?? true,
+    healthConnect: j['healthConnect'] == true || j['healthConnect'] == 'true',
   );
 
   Map<String, dynamic> toJson() => {
@@ -356,6 +387,7 @@ class AppSettings {
     'reminderMinute': reminderMinute,
     'showWarmups': showWarmups,
     'keepScreenOn': keepScreenOn,
+    'healthConnect': healthConnect,
   };
 }
 

@@ -17,6 +17,7 @@ import '../widgets.dart';
 import 'body_weight.dart';
 import 'library.dart';
 import 'plans.dart';
+import 'watch.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -179,6 +180,8 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => setupReminder(context),
               ),
           ]),
+          const SectionTitle('Smartwatch'),
+          const HealthConnectCard(),
           const SectionTitle('Google Drive backup'),
           const DriveBackupCard(),
           const SectionTitle('Data'),
@@ -301,9 +304,7 @@ class DriveBackupCard extends StatelessWidget {
               title: Text(db.email ?? 'Google Drive connected'),
               subtitle: Text(
                 status,
-                style: TextStyle(
-                  color: db.lastError != null ? C.red : C.text3,
-                ),
+                style: TextStyle(color: db.lastError != null ? C.red : C.text3),
               ),
             ),
             if (db.needsSignIn)

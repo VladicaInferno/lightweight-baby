@@ -247,13 +247,26 @@ class AppStore extends ChangeNotifier {
     changed();
   }
 
-  void finishActive({int? durationMin, int? calories}) {
+  void finishActive({
+    int? durationMin,
+    int? calories,
+    int? totalKcal,
+    int? avgHr,
+    int? maxHr,
+    String? watchId,
+    String? watchSource,
+  }) {
     final s = active;
     if (s == null) return;
     s.finished = true;
     s.end = DateTime.now();
     s.durationMin = durationMin;
     s.calories = calories;
+    s.totalKcal = totalKcal;
+    s.avgHr = avgHr;
+    s.maxHr = maxHr;
+    s.watchId = watchId;
+    s.watchSource = watchSource;
     sessions.add(s);
     sessions.sort((a, b) => a.start.compareTo(b.start));
     final p = plan(s.planId);

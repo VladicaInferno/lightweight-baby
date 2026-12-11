@@ -34,6 +34,13 @@ class CsvIO {
     'skipped',
     'flag',
     'value',
+    // added in app v1.2 (still format 1: old readers ignore them)
+    'total_kcal',
+    'avg_hr',
+    'max_hr',
+    'watch_id',
+    'watch_source',
+    'source',
   ];
 
   // ----------------------------------------------------------------- export
@@ -98,6 +105,12 @@ class CsvIO {
         'calories': s.calories,
         'flag': s.dayId,
         'value': s.end?.toIso8601String(),
+        'total_kcal': s.totalKcal,
+        'avg_hr': s.avgHr,
+        'max_hr': s.maxHr,
+        'watch_id': s.watchId,
+        'watch_source': s.watchSource,
+        'source': s.fromWatch ? 'watch' : 'app',
       });
       for (var i = 0; i < s.entries.length; i++) {
         final e = s.entries[i];
@@ -356,6 +369,12 @@ class CsvIO {
         end: DateTime.tryParse(g(m, 'value')),
         durationMin: gi(m, 'duration_min'),
         calories: gi(m, 'calories'),
+        totalKcal: gi(m, 'total_kcal'),
+        avgHr: gi(m, 'avg_hr'),
+        maxHr: gi(m, 'max_hr'),
+        watchId: g(m, 'watch_id').isEmpty ? null : g(m, 'watch_id'),
+        watchSource: g(m, 'watch_source').isEmpty ? null : g(m, 'watch_source'),
+        fromWatch: g(m, 'source') == 'watch',
         finished: true,
         entries: sets.map((e) => e.$1).toList(),
       );
@@ -382,7 +401,10 @@ class CsvIO {
     final sj = st.settings.toJson();
     for (final m in recs.where((m) => g(m, 'record') == 'setting')) {
       final k = g(m, 'name'), v = g(m, 'value');
-      if (!sj.containsKey(k) || k == 'activePlanId') continue;
+      // healthConnect is a per-phone permission, not data
+      if (!sj.containsKey(k) || k == 'activePlanId' || k == 'healthConnect') {
+        continue;
+      }
       final cur = sj[k];
       if (cur is bool) {
         sj[k] = v.toLowerCase() == 'true' || v == '1';

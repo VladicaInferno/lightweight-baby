@@ -1,0 +1,314 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:health/health.dart';
+
+import '../store.dart';
+import 'watch_match.dart';
+
+/// Reads workouts (calories, heart rate) that watch apps such as Mi Fitness
+/// write to Android Health Connect, and links them to the app's workouts.
+/// Read-only: the app never writes to Health Connect.
+class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
+  HealthSync._();
+  static final HealthSync instance = HealthSync._();
+
+  static const _types = [
+    HealthDataType.WORKOUT,
+    HealthDataType.ACTIVE_ENERGY_BURNED,
+    HealthDataType.TOTAL_CALORIES_BURNED,
+    HealthDataType.HEART_RATE,
+  ];
+  static const _read = [
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
+  ];
+
+  final Health _h = Health();
+  bool _configured = false;
+  bool _started = false;
+  Timer? _timer;
+
+  bool busy = false;
+  HealthConnectSdkStatus? sdkStatus;
+  String? lastError;
+  DateTime? lastSync;
+
+  /// Watch workouts of the last [days] days, newest first.
+  List<WatchWorkout> recent = [];
+
+  bool get enabled => AppStore.instance.settings.healthConnect;
+  bool get supported => Platform.isAndroid;
+
+  List<WatchWorkout> get unlinkedStrength =>
+      unlinked(AppStore.instance, recent).where((w) => w.isStrength).toList();
+
+  Future<void> _ensure() async {
+    if (_configured) return;
+    await _h.configure();
+    _configured = true;
+  }
+
+  /// Called once after the store has loaded.
+  Future<void> start() async {
+    if (!supported || _started) return;
+    _started = true;
+    WidgetsBinding.instance.addObserver(this);
+    if (enabled) await sync();
+    _schedule();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (enabled &&
+          (lastSync == null ||
+              DateTime.now().difference(lastSync!) >
+                  const Duration(minutes: 2))) {
+        sync();
+      }
+      _schedule();
+    } else if (state == AppLifecycleState.paused) {
+      _timer?.cancel();
+    }
+  }
+
+  /// While the app is open, check every 5 minutes when a workout of the last
+  /// day is not linked yet (the watch usually syncs a few minutes after the
+  /// workout ends).
+  void _schedule() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(minutes: 5), (_) {
+      if (!enabled || busy) return;
+      final since = DateTime.now().subtract(const Duration(hours: 24));
+      final waiting = AppStore.instance.sessions.any(
+        (s) =>
+            s.start.isAfter(since) &&
+            (s.watchId == null || s.avgHr == null || s.totalKcal == null),
+      );
+      if (waiting) sync();
+    });
+  }
+
+  /// Asks for Health Connect read access. Returns an error text or null.
+  Future<String?> connect() async {
+    if (!supported) return 'Health Connect is Android only';
+    try {
+      await _ensure();
+      sdkStatus = await _h.getHealthConnectSdkStatus();
+      if (sdkStatus ==
+          HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
+        await _h.installHealthConnect();
+        return 'Install or update Health Connect, then try again';
+      }
+      if (sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
+        return 'Health Connect is not available on this phone';
+      }
+      final ok = await _h.requestAuthorization(_types, permissions: _read);
+      if (!ok) {
+        return 'Permission not granted. Allow "Exercise", "Heart rate" and calories for Lightweight Baby in Health Connect';
+      }
+      // Older than 30 days needs one more permission (optional).
+      try {
+        if (await _h.isHealthDataHistoryAvailable() &&
+            !await _h.isHealthDataHistoryAuthorized()) {
+          await _h.requestHealthDataHistoryAuthorization();
+        }
+      } catch (e) {
+        debugPrint('History permission: $e');
+      }
+      AppStore.instance.settings.healthConnect = true;
+      AppStore.instance.changed();
+      if (!_started) {
+        _started = true;
+        WidgetsBinding.instance.addObserver(this);
+        _schedule();
+      }
+      return await sync(days: 60);
+    } catch (e) {
+      return 'Health Connect: $e';
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  void disconnect() {
+    AppStore.instance.settings.healthConnect = false;
+    AppStore.instance.changed();
+    recent = [];
+    notifyListeners();
+  }
+
+  Future<void> openHealthConnect() async {
+    // The Health Connect settings screen, where permissions can be changed.
+    try {
+      await _ensure();
+      await _h.requestAuthorization(_types, permissions: _read);
+    } catch (_) {}
+  }
+
+  /// Reads recent watch workouts and links them. Returns an error text or null.
+  Future<String?> sync({int days = 30}) async {
+    if (!supported || !enabled) return null;
+    if (busy) return null;
+    busy = true;
+    notifyListeners();
+    try {
+      await _ensure();
+      final granted = await _h.hasPermissions(
+        [HealthDataType.WORKOUT],
+        permissions: [HealthDataAccess.READ],
+      );
+      if (granted != true) {
+        lastError = 'No access to Health Connect. Tap "Permissions"';
+        return lastError;
+      }
+      final now = DateTime.now();
+      recent = await readWorkouts(now.subtract(Duration(days: days)), now);
+      linkWatchWorkouts(AppStore.instance, recent);
+      lastSync = now;
+      lastError = null;
+      return null;
+    } catch (e) {
+      lastError = 'Sync failed: $e';
+      debugPrint(lastError);
+      return lastError;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  /// The watch workout that overlaps [start]..[end] most, reading fresh data.
+  Future<WatchWorkout?> findFor(DateTime start, DateTime end) async {
+    if (!supported || !enabled) return null;
+    try {
+      await _ensure();
+      final ws = await readWorkouts(
+        start.subtract(const Duration(hours: 3)),
+        DateTime.now(),
+      );
+      WatchWorkout? best;
+      var bestO = Duration.zero;
+      for (final w in ws) {
+        final o = overlap(start, end, w.start, w.end);
+        if (o > bestO) {
+          best = w;
+          bestO = o;
+        }
+      }
+      return best;
+    } catch (e) {
+      debugPrint('findFor: $e');
+      return null;
+    }
+  }
+
+  Future<List<WatchWorkout>> readWorkouts(DateTime from, DateTime to) async {
+    final points = await _h.getHealthDataFromTypes(
+      types: const [HealthDataType.WORKOUT],
+      startTime: from,
+      endTime: to,
+    );
+    final out = <WatchWorkout>[];
+    final seen = <String>{};
+    for (final p in points) {
+      if (!seen.add(p.uuid)) continue;
+      final v = p.value;
+      if (v is! WorkoutHealthValue) continue;
+      out.add(await _details(p, v));
+    }
+    out.sort((a, b) => b.start.compareTo(a.start));
+    return out;
+  }
+
+  Future<WatchWorkout> _details(HealthDataPoint p, WorkoutHealthValue v) async {
+    final start = p.dateFrom, end = p.dateTo;
+    final src = p.sourceName;
+
+    double? sumOf(List<HealthDataPoint> list) {
+      // Only the workout app's own records when it wrote any (other apps,
+      // e.g. the phone, can record the same calories again).
+      final own = list.where((e) => e.sourceName == src).toList();
+      final use = own.isNotEmpty ? own : list;
+      if (use.isEmpty) return null;
+      double sum = 0;
+      for (final e in use) {
+        final val = e.value;
+        if (val is! NumericHealthValue) continue;
+        final span = e.dateTo.difference(e.dateFrom).inMilliseconds;
+        final o = overlap(start, end, e.dateFrom, e.dateTo).inMilliseconds;
+        // records that cross the workout's bounds count by their share
+        final share = span <= 0 ? 1.0 : (o / span).clamp(0.0, 1.0);
+        sum += val.numericValue.toDouble() * share;
+      }
+      return sum;
+    }
+
+    int? active, total, avg, max;
+    try {
+      final kcal = await _h.getHealthDataFromTypes(
+        types: const [HealthDataType.ACTIVE_ENERGY_BURNED],
+        startTime: start,
+        endTime: end,
+      );
+      final s = sumOf(kcal);
+      if (s != null && s > 0) active = s.round();
+    } catch (e) {
+      debugPrint('active kcal: $e');
+    }
+    total = v.totalEnergyBurned;
+    if (total == null || total == 0) {
+      try {
+        final kcal = await _h.getHealthDataFromTypes(
+          types: const [HealthDataType.TOTAL_CALORIES_BURNED],
+          startTime: start,
+          endTime: end,
+        );
+        final s = sumOf(kcal);
+        if (s != null && s > 0) total = s.round();
+      } catch (e) {
+        debugPrint('total kcal: $e');
+      }
+    }
+    try {
+      // A heart rate series can start before the workout: read from earlier
+      // and keep the samples inside it.
+      final hr = await _h.getHealthDataFromTypes(
+        types: const [HealthDataType.HEART_RATE],
+        startTime: start.subtract(const Duration(hours: 2)),
+        endTime: end,
+      );
+      final inside = hr.where(
+        (e) => !e.dateFrom.isBefore(start) && !e.dateFrom.isAfter(end),
+      );
+      final own = inside.where((e) => e.sourceName == src).toList();
+      final use = own.isNotEmpty ? own : inside.toList();
+      final bpm = [
+        for (final e in use)
+          if (e.value is NumericHealthValue)
+            (e.value as NumericHealthValue).numericValue.toDouble(),
+      ].where((b) => b > 20 && b < 250).toList();
+      if (bpm.isNotEmpty) {
+        avg = (bpm.reduce((a, b) => a + b) / bpm.length).round();
+        max = bpm.reduce((a, b) => a > b ? a : b).round();
+      }
+    } catch (e) {
+      debugPrint('heart rate: $e');
+    }
+    return WatchWorkout(
+      id: p.uuid,
+      start: start,
+      end: end,
+      type: v.workoutActivityType.name,
+      source: src,
+      activeKcal: active,
+      totalKcal: total,
+      avgHr: avg,
+      maxHr: max,
+    );
+  }
+}

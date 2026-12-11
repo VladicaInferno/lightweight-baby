@@ -1,5 +1,6 @@
 package com.lightweightbaby.lightweight_baby
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity: Health Connect's permission screen needs a ComponentActivity.
+class MainActivity : FlutterFragmentActivity()
