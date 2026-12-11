@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import 'meal.dart';
+import '../l10n.dart';
 
 /// Result of one estimate.
 class FoodEstimate {
@@ -138,7 +139,7 @@ class FoodAI {
   /// Checks the key without spending anything (lists one model).
   Future<String?> testKey([String? k]) async {
     final key = k ?? await this.key();
-    if (key == null || key.isEmpty) return 'No API key';
+    if (key == null || key.isEmpty) return tr('No API key');
     final c = clientFactory();
     try {
       final r = await c
@@ -150,9 +151,9 @@ class FoodAI {
       if (r.statusCode == 200) return null;
       return _error(r.statusCode, r.body);
     } on SocketException {
-      return 'No internet connection';
+      return tr('No internet connection');
     } on TimeoutException {
-      return 'No answer from the Claude API (timeout)';
+      return tr('No answer from the Claude API (timeout)');
     } catch (e) {
       return '$e';
     } finally {
@@ -176,9 +177,10 @@ How to estimate:
   trust the note over the photo.
 - The totals must equal the sum of the items. Round grams to 5 g, kcal to
   whole numbers and macros to 1 decimal.
-- Write dish and item names in short, plain English (e.g. "Buckwheat with
-  chicken breast"). Write notes in English, one or two short sentences: what
-  you were unsure about (hidden oil, portion size).
+- Write dish and item names short and plain (e.g. "Buckwheat with chicken
+  breast"). Notes: one or two short sentences on what you were unsure about
+  (hidden oil, portion size). Use the language the user asks for (English
+  unless told otherwise).
 - confidence: high = clear photo of simple foods, medium = usual case,
   low = mixed dishes, hidden ingredients or a poor photo.
 - If there is no food or drink at all, set is_food to false and all numbers
@@ -242,6 +244,7 @@ How to estimate:
     Uint8List? jpeg,
     String? text,
     bool structured = true,
+    String lang = 'en',
   }) {
     final note = (text ?? '').trim();
     final ask = jpeg != null
@@ -275,7 +278,12 @@ How to estimate:
                   'data': base64Encode(jpeg),
                 },
               },
-            {'type': 'text', 'text': ask},
+            {
+              'type': 'text',
+              'text': lang == 'uk'
+                  ? '$ask\n\nWrite the dish, item names and notes in Ukrainian.'
+                  : ask,
+            },
           ],
         },
       ],
@@ -287,8 +295,10 @@ How to estimate:
     final j = jsonDecode(body) as Map<String, dynamic>;
     final stop = j['stop_reason'];
     if (stop == 'refusal') {
-      throw const FoodAIException(
-        'Claude declined to estimate this. Try another photo or type it in.',
+      throw FoodAIException(
+        tr(
+          'Claude declined to estimate this. Try another photo or type it in.',
+        ),
       );
     }
     final text = [
@@ -298,13 +308,13 @@ How to estimate:
     if (text.trim().isEmpty) {
       throw FoodAIException(
         stop == 'max_tokens'
-            ? 'The answer was cut off. Try again.'
-            : 'Empty answer from Claude. Try again.',
+            ? tr('The answer was cut off. Try again.')
+            : tr('Empty answer from Claude. Try again.'),
       );
     }
     final start = text.indexOf('{'), end = text.lastIndexOf('}');
     if (start < 0 || end <= start) {
-      throw const FoodAIException('Could not read the answer. Try again.');
+      throw FoodAIException(tr('Could not read the answer. Try again.'));
     }
     try {
       return FoodEstimate.fromJson(
@@ -312,7 +322,7 @@ How to estimate:
         (j['model'] as String?) ?? model,
       );
     } on FormatException {
-      throw const FoodAIException('Could not read the answer. Try again.');
+      throw FoodAIException(tr('Could not read the answer. Try again.'));
     }
   }
 
@@ -322,16 +332,20 @@ How to estimate:
       msg = '${(jsonDecode(body) as Map)['error']?['message'] ?? ''}';
     } catch (_) {}
     final low = msg.toLowerCase();
-    if (code == 401) return 'The API key is not valid. Check it in Settings.';
-    if (code == 403) return 'This API key has no access: $msg';
+    if (code == 401)
+      return tr('The API key is not valid. Check it in Settings.');
+    if (code == 403) return tr('This API key has no access: {0}', [msg]);
     if (low.contains('credit balance')) {
-      return 'Not enough credit. Top up at console.anthropic.com → Billing.';
+      return tr(
+        'Not enough credit. Top up at console.anthropic.com → Billing.',
+      );
     }
-    if (code == 429) return 'Too many requests or spend limit reached. $msg';
+    if (code == 429)
+      return tr('Too many requests or spend limit reached. {0}', [msg]);
     if (code == 529 || code >= 500) {
-      return 'Claude is busy right now. Try again in a minute.';
+      return tr('Claude is busy right now. Try again in a minute.');
     }
-    return 'Claude API error $code: ${msg.isEmpty ? body : msg}';
+    return tr('Claude API error {0}: {1}', [code, msg.isEmpty ? body : msg]);
   }
 
   /// Sends a photo (JPEG) and/or a text description.
@@ -342,12 +356,12 @@ How to estimate:
   }) async {
     final key = await this.key();
     if (key == null || key.isEmpty) {
-      throw const FoodAIException(
-        'Add your Claude API key in Settings → Food AI first.',
+      throw FoodAIException(
+        tr('Add your Claude API key in Settings → Food AI first.'),
       );
     }
     if (jpeg == null && (text ?? '').trim().isEmpty) {
-      throw const FoodAIException('Describe the meal or take a photo.');
+      throw FoodAIException(tr('Describe the meal or take a photo.'));
     }
     final model = modelId(modelKey);
     Future<http.Response> send(bool structured) async {
@@ -367,6 +381,7 @@ How to estimate:
                   jpeg: jpeg,
                   text: text,
                   structured: structured,
+                  lang: appLang,
                 ),
               ),
             )
@@ -389,9 +404,9 @@ How to estimate:
       }
       return parseResponse(utf8.decode(r.bodyBytes), model);
     } on SocketException {
-      throw const FoodAIException('No internet connection');
+      throw FoodAIException(tr('No internet connection'));
     } on TimeoutException {
-      throw const FoodAIException('Claude did not answer in time. Try again.');
+      throw FoodAIException(tr('Claude did not answer in time. Try again.'));
     }
   }
 }

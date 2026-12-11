@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'plans.dart';
 import 'workout.dart';
+import '../l10n.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -47,7 +48,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Plans',
+                      tooltip: tr('Plans'),
                       icon: const Icon(Icons.view_list_rounded),
                       onPressed: () => Navigator.push(
                         context,
@@ -71,7 +72,7 @@ class HomeScreen extends StatelessWidget {
                     _NextWorkoutCard(plan: plan, disabled: active != null),
                     const SizedBox(height: 6),
                     SectionTitle(
-                      'Day ${Plan.letter(plan.nextDay)} exercises',
+                      tr('Day {0} exercises', [Plan.letter(plan.nextDay)]),
                       trailing: Text(
                         '${plan.days[plan.nextDay].items.length}',
                         style: disp(20, color: C.text3),
@@ -81,7 +82,7 @@ class HomeScreen extends StatelessWidget {
                       _ExerciseRow(item: it),
                   ],
                   if (last != null) ...[
-                    const SectionTitle('Last workout'),
+                    SectionTitle(tr('Last workout')),
                     _LastWorkoutCard(last),
                   ],
                 ],
@@ -119,12 +120,16 @@ class _ResumeCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'WORKOUT IN PROGRESS',
+                        tr('WORKOUT IN PROGRESS'),
                         style: disp(22, spacing: 1.5),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${s.dayName} · $done/${s.exerciseOrder.length} done',
+                        tr('{0} · {1}/{2} done', [
+                          s.dayName,
+                          done,
+                          s.exerciseOrder.length,
+                        ]),
                         style: const TextStyle(color: C.text2),
                       ),
                     ],
@@ -177,8 +182,8 @@ class _NextWorkoutCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Text(
-                'NEXT UP',
+              Text(
+                tr('NEXT UP'),
                 style: TextStyle(
                   color: C.red,
                   fontSize: 12,
@@ -224,7 +229,7 @@ class _NextWorkoutCard extends StatelessWidget {
               itemBuilder: (_, i) {
                 final sel = i == plan.nextDay;
                 return ChoiceChip(
-                  label: Text('Day ${Plan.letter(i)}'),
+                  label: Text(tr('Day {0}', [Plan.letter(i)])),
                   selected: sel,
                   showCheckmark: false,
                   onSelected: (_) => st.setNextDay(plan, i),
@@ -249,7 +254,7 @@ class _NextWorkoutCard extends StatelessWidget {
                       openWorkout(context);
                     },
               icon: const Icon(Icons.play_arrow_rounded, size: 30),
-              label: Text('START WORKOUT', style: disp(26, spacing: 2)),
+              label: Text(tr('START WORKOUT'), style: disp(26, spacing: 2)),
             ),
           ),
         ],
@@ -293,7 +298,7 @@ class _ExerciseRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    ex.name,
+                    exName(ex),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -303,7 +308,7 @@ class _ExerciseRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${ex.muscle} · ${item.sets} sets',
+                    tr('{0} · {1} sets', [tr(ex.muscle), item.sets]),
                     style: const TextStyle(color: C.text3, fontSize: 12),
                   ),
                 ],
@@ -314,7 +319,7 @@ class _ExerciseRow extends StatelessWidget {
               children: [
                 Text(res, style: disp(20)),
                 Text(
-                  last != null ? 'last' : 'plan',
+                  last != null ? tr('last') : tr('plan'),
                   style: const TextStyle(color: C.text3, fontSize: 11),
                 ),
               ],
@@ -354,27 +359,27 @@ class _LastWorkoutCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _mini(
-                  'Time',
+                  tr('Time'),
                   s.durationMin == null ? '–' : '${s.durationMin}',
-                  'min',
+                  tr('min'),
                 ),
               ),
               Expanded(
                 child: _mini(
-                  'Burned',
+                  tr('Burned'),
                   s.calories == null ? '–' : '${s.calories}',
-                  'kcal',
+                  tr('kcal'),
                 ),
               ),
               Expanded(
                 child: s.fromWatch
                     ? _mini(
-                        'Avg HR',
+                        tr('Avg HR'),
                         s.avgHr == null ? '–' : '${s.avgHr}',
-                        'bpm',
+                        tr('bpm'),
                       )
                     : _mini(
-                        'Volume',
+                        tr('Volume'),
                         (s.volume / 1000).toStringAsFixed(1),
                         't',
                       ),
@@ -429,12 +434,12 @@ class _EmptyPlan extends StatelessWidget {
         const Icon(Icons.event_note, color: C.red, size: 48),
         const SizedBox(height: 10),
         Text(
-          plan == null ? 'NO PLAN YET' : 'PLAN HAS NO DAYS',
+          plan == null ? 'NO PLAN YET' : tr('PLAN HAS NO DAYS'),
           style: disp(28),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'Create a plan with training days and exercises.',
+        Text(
+          tr('Create a plan with training days and exercises.'),
           textAlign: TextAlign.center,
           style: TextStyle(color: C.text2),
         ),
@@ -444,7 +449,7 @@ class _EmptyPlan extends StatelessWidget {
             context,
             MaterialPageRoute(builder: (_) => const PlansScreen()),
           ),
-          child: const Text('Open plans'),
+          child: Text(tr('Open plans')),
         ),
       ],
     ),

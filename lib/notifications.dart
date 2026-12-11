@@ -6,6 +6,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'l10n.dart';
+
 /// Daily weigh-in reminder.
 class Reminders {
   static final _plugin = FlutterLocalNotificationsPlugin();
@@ -67,14 +69,14 @@ class Reminders {
     await _plugin.zonedSchedule(
       id: _id,
       scheduledDate: at,
-      title: 'Time to weigh in',
-      body: 'Step on the scale and log today\'s weight. Lightweight, baby!',
+      title: tr('Time to weigh in'),
+      body: tr('Step on the scale and log today\'s weight. Lightweight, baby!'),
       payload: 'weigh_in',
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'weigh_in',
-          'Weigh-in reminder',
-          channelDescription: 'Daily reminder to log your body weight',
+          tr('Weigh-in reminder'),
+          channelDescription: tr('Daily reminder to log your body weight'),
           importance: Importance.high,
           priority: Priority.high,
           color: Color(0xFFE10600),

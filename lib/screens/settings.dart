@@ -19,6 +19,7 @@ import 'food_setup.dart';
 import 'library.dart';
 import 'plans.dart';
 import 'watch.dart';
+import '../l10n.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -33,11 +34,11 @@ class SettingsScreen extends StatelessWidget {
         fileName: _fileName(),
         bytes: Uint8List.fromList(utf8.encode(csv)),
         mimeType: 'text/csv',
-        dialogTitle: 'Save backup',
+        dialogTitle: tr('Save backup'),
       );
-      if (uri != null && context.mounted) toast(context, 'Backup saved');
+      if (uri != null && context.mounted) toast(context, tr('Backup saved'));
     } catch (e) {
-      if (context.mounted) toast(context, 'Export failed: $e');
+      if (context.mounted) toast(context, tr('Export failed: {0}', [e]));
     }
   }
 
@@ -50,11 +51,11 @@ class SettingsScreen extends StatelessWidget {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(f.path, mimeType: 'text/csv')],
-          subject: 'Lightweight Baby backup',
+          subject: tr('Lightweight Baby backup'),
         ),
       );
     } catch (e) {
-      if (context.mounted) toast(context, 'Share failed: $e');
+      if (context.mounted) toast(context, tr('Share failed: {0}', [e]));
     }
   }
 
@@ -63,7 +64,7 @@ class SettingsScreen extends StatelessWidget {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['csv', 'txt'],
-        dialogTitle: 'Choose a Lightweight Baby CSV',
+        dialogTitle: tr('Choose a Lightweight Baby CSV'),
       );
       if (files.isEmpty) return;
       final text = utf8.decode(
@@ -73,9 +74,11 @@ class SettingsScreen extends StatelessWidget {
       if (!context.mounted) return;
       final go = await confirm(
         context,
-        'Import backup?',
-        'Data from the file is merged with what is on this phone. Entries with the same id are replaced by the file version.',
-        ok: 'Import',
+        tr('Import backup?'),
+        tr(
+          'Data from the file is merged with what is on this phone. Entries with the same id are replaced by the file version.',
+        ),
+        ok: tr('Import'),
       );
       if (!go) return;
       final r = CsvIO.import(AppStore.instance, text);
@@ -83,9 +86,9 @@ class SettingsScreen extends StatelessWidget {
       if (s.reminderOn) {
         Reminders.schedule(s.reminderHour, s.reminderMinute).catchError((_) {});
       }
-      if (context.mounted) toast(context, 'Imported: $r');
+      if (context.mounted) toast(context, tr('Imported: {0}', [r]));
     } catch (e) {
-      if (context.mounted) toast(context, 'Import failed: $e');
+      if (context.mounted) toast(context, tr('Import failed: {0}', [e]));
     }
   }
 
@@ -95,17 +98,41 @@ class SettingsScreen extends StatelessWidget {
     final s = st.settings;
     final t = TimeOfDay(hour: s.reminderHour, minute: s.reminderMinute);
     return Scaffold(
-      appBar: AppBar(title: const Text('SETTINGS')),
+      appBar: AppBar(title: Text(tr('SETTINGS'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
-          const SectionTitle('Training'),
+          SectionTitle(tr('Language')),
+          _group([
+            for (final e in appLanguages.entries)
+              ListTile(
+                leading: Icon(
+                  s.language == e.key
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  color: s.language == e.key ? C.red : C.text3,
+                ),
+                title: Text(e.value),
+                onTap: () {
+                  s.language = e.key;
+                  st.changed();
+                  // the reminder text is in the app language
+                  if (s.reminderOn) {
+                    Reminders.schedule(
+                      s.reminderHour,
+                      s.reminderMinute,
+                    ).catchError((_) {});
+                  }
+                },
+              ),
+          ]),
+          SectionTitle(tr('Training')),
           _group([
             ListTile(
               leading: const Icon(Icons.view_list_rounded),
-              title: const Text('Plans'),
+              title: Text(tr('Plans')),
               subtitle: Text(
-                st.activePlan?.name ?? 'No active plan',
+                st.activePlan?.name ?? tr('No active plan'),
                 style: const TextStyle(color: C.text3),
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -116,9 +143,9 @@ class SettingsScreen extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.menu_book_outlined),
-              title: const Text('Exercise library'),
+              title: Text(tr('Exercise library')),
               subtitle: Text(
-                '${st.exercises.length} exercises',
+                tr('{0} exercises', [st.exercises.length]),
                 style: const TextStyle(color: C.text3),
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -129,9 +156,9 @@ class SettingsScreen extends StatelessWidget {
             ),
             SwitchListTile(
               secondary: const Icon(Icons.whatshot_outlined),
-              title: const Text('Show warm-up sets'),
-              subtitle: const Text(
-                '2 warm-ups before the working set',
+              title: Text(tr('Show warm-up sets')),
+              subtitle: Text(
+                tr('2 warm-ups before the working set'),
                 style: TextStyle(color: C.text3),
               ),
               value: s.showWarmups,
@@ -142,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             SwitchListTile(
               secondary: const Icon(Icons.light_mode_outlined),
-              title: const Text('Keep screen on during workout'),
+              title: Text(tr('Keep screen on during workout')),
               value: s.keepScreenOn,
               onChanged: (v) {
                 s.keepScreenOn = v;
@@ -150,13 +177,15 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
           ]),
-          const SectionTitle('Weigh-in reminder'),
+          SectionTitle(tr('Weigh-in reminder')),
           _group([
             SwitchListTile(
               secondary: const Icon(Icons.notifications_active_outlined),
-              title: const Text('Daily reminder'),
+              title: Text(tr('Daily reminder')),
               subtitle: Text(
-                s.reminderOn ? 'Every day at ${t.format(context)}' : 'Off',
+                s.reminderOn
+                    ? tr('Every day at {0}', [t.format(context)])
+                    : tr('Off'),
                 style: const TextStyle(color: C.text3),
               ),
               value: s.reminderOn,
@@ -173,7 +202,7 @@ class SettingsScreen extends StatelessWidget {
             if (s.reminderOn)
               ListTile(
                 leading: const Icon(Icons.schedule),
-                title: const Text('Reminder time'),
+                title: Text(tr('Reminder time')),
                 trailing: Text(
                   t.format(context),
                   style: disp(24, color: C.red),
@@ -181,49 +210,51 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => setupReminder(context),
               ),
           ]),
-          const SectionTitle('Food AI'),
+          SectionTitle(tr('Food AI')),
           const FoodAiCard(),
-          const SectionTitle('Smartwatch'),
+          SectionTitle(tr('Smartwatch')),
           const HealthConnectCard(),
-          const SectionTitle('Google Drive backup'),
+          SectionTitle(tr('Google Drive backup')),
           const DriveBackupCard(),
-          const SectionTitle('Data'),
+          SectionTitle(tr('Data')),
           _group([
             ListTile(
               leading: const Icon(Icons.save_alt),
-              title: const Text('Export to file (CSV)'),
-              subtitle: const Text(
-                'Save a full backup on the phone',
+              title: Text(tr('Export to file (CSV)')),
+              subtitle: Text(
+                tr('Save a full backup on the phone'),
                 style: TextStyle(color: C.text3),
               ),
               onTap: () => _saveToDevice(context),
             ),
             ListTile(
               leading: const Icon(Icons.share_outlined),
-              title: const Text('Share backup'),
-              subtitle: const Text(
-                'Send to Drive, Telegram, email…',
+              title: Text(tr('Share backup')),
+              subtitle: Text(
+                tr('Send to Drive, Telegram, email…'),
                 style: TextStyle(color: C.text3),
               ),
               onTap: () => _share(context),
             ),
             ListTile(
               leading: const Icon(Icons.file_open_outlined),
-              title: const Text('Import from CSV'),
-              subtitle: const Text(
-                'Merge a backup into this phone',
+              title: Text(tr('Import from CSV')),
+              subtitle: Text(
+                tr('Merge a backup into this phone'),
                 style: TextStyle(color: C.text3),
               ),
               onTap: () => _import(context),
             ),
           ]),
-          const SectionTitle('About'),
+          SectionTitle(tr('About')),
           _group([
-            const ListTile(
+            ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text('Lightweight Baby v1.3'),
+              title: Text(tr('Lightweight Baby v1.3.1')),
               subtitle: Text(
-                'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder. Meal photos are sent to the Claude API (Anthropic) only when you ask for an estimate.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',
+                tr(
+                  'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder. Meal photos are sent to the Claude API (Anthropic) only when you ask for an estimate.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',
+                ),
                 style: TextStyle(color: C.text3),
               ),
             ),
@@ -257,9 +288,9 @@ class DriveBackupCard extends StatelessWidget {
 
   String _ago(DateTime t) {
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'just now';
-    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-    if (d.inHours < 24) return '${d.inHours} h ago';
+    if (d.inMinutes < 1) return tr('just now');
+    if (d.inMinutes < 60) return tr('{0} min ago', [d.inMinutes]);
+    if (d.inHours < 24) return tr('{0} h ago', [d.inHours]);
     return DateFormat('d MMM, HH:mm').format(t);
   }
 
@@ -274,9 +305,11 @@ class DriveBackupCard extends StatelessWidget {
           children.add(
             ListTile(
               leading: const Icon(Icons.add_to_drive),
-              title: const Text('Connect Google Drive'),
-              subtitle: const Text(
-                'Auto-backup to the folder "Lightweight Baby" in your Drive. The app can only see files it created.',
+              title: Text(tr('Connect Google Drive')),
+              subtitle: Text(
+                tr(
+                  'Auto-backup to the folder "Lightweight Baby" in your Drive. The app can only see files it created.',
+                ),
                 style: TextStyle(color: C.text3),
               ),
               trailing: db.busy ? const _Spinner() : null,
@@ -285,26 +318,26 @@ class DriveBackupCard extends StatelessWidget {
                   : () async {
                       final err = await db.connect();
                       if (context.mounted) {
-                        toast(context, err ?? 'Connected. Backup uploaded');
+                        toast(context, err ?? tr('Connected. Backup uploaded'));
                       }
                     },
             ),
           );
         } else {
           final status = db.busy
-              ? 'Uploading…'
+              ? tr('Uploading…')
               : db.lastError != null
               ? db.lastError!
               : db.lastBackup != null
-              ? 'Last backup ${_ago(db.lastBackup!)}'
-              : 'No backup yet';
+              ? tr('Last backup {0}', [_ago(db.lastBackup!)])
+              : tr('No backup yet');
           children.addAll([
             ListTile(
               leading: Icon(
                 db.lastError != null ? Icons.cloud_off : Icons.cloud_done,
                 color: db.lastError != null ? C.red : null,
               ),
-              title: Text(db.email ?? 'Google Drive connected'),
+              title: Text(db.email ?? tr('Google Drive connected')),
               subtitle: Text(
                 status,
                 style: TextStyle(color: db.lastError != null ? C.red : C.text3),
@@ -313,30 +346,33 @@ class DriveBackupCard extends StatelessWidget {
             if (db.needsSignIn)
               ListTile(
                 leading: const Icon(Icons.login),
-                title: const Text('Sign in again'),
+                title: Text(tr('Sign in again')),
                 onTap: () async {
                   final err = await db.connect();
-                  if (context.mounted) toast(context, err ?? 'Backup uploaded');
+                  if (context.mounted)
+                    toast(context, err ?? tr('Backup uploaded'));
                 },
               ),
             ListTile(
               leading: const Icon(Icons.cloud_upload_outlined),
-              title: const Text('Back up now'),
+              title: Text(tr('Back up now')),
               trailing: db.busy ? const _Spinner() : null,
               onTap: db.busy
                   ? null
                   : () async {
                       final err = await db.backup(interactive: true);
                       if (context.mounted) {
-                        toast(context, err ?? 'Backup uploaded');
+                        toast(context, err ?? tr('Backup uploaded'));
                       }
                     },
             ),
             SwitchListTile(
               secondary: const Icon(Icons.autorenew),
-              title: const Text('Auto backup'),
-              subtitle: const Text(
-                'After each workout, weigh-in or change, and at least daily',
+              title: Text(tr('Auto backup')),
+              subtitle: Text(
+                tr(
+                  'After each workout, weigh-in or change, and at least daily',
+                ),
                 style: TextStyle(color: C.text3),
               ),
               value: db.auto,
@@ -344,17 +380,19 @@ class DriveBackupCard extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.link_off),
-              title: const Text('Disconnect'),
-              subtitle: const Text(
-                'Files already in Drive stay there',
+              title: Text(tr('Disconnect')),
+              subtitle: Text(
+                tr('Files already in Drive stay there'),
                 style: TextStyle(color: C.text3),
               ),
               onTap: () async {
                 final go = await confirm(
                   context,
-                  'Disconnect Google Drive?',
-                  'Automatic backups stop. Files already in Drive are not deleted.',
-                  ok: 'Disconnect',
+                  tr('Disconnect Google Drive?'),
+                  tr(
+                    'Automatic backups stop. Files already in Drive are not deleted.',
+                  ),
+                  ok: tr('Disconnect'),
                 );
                 if (go) await db.disconnect();
               },

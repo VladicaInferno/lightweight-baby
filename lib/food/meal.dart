@@ -1,4 +1,5 @@
 import '../models.dart';
+import '../l10n.dart';
 
 enum MealType { breakfast, lunch, dinner, snack }
 
@@ -17,10 +18,10 @@ MealType mealTypeFor(DateTime t) {
 }
 
 String mealLabel(MealType t) => switch (t) {
-  MealType.breakfast => 'Breakfast',
-  MealType.lunch => 'Lunch',
-  MealType.dinner => 'Dinner',
-  MealType.snack => 'Snack',
+  MealType.breakfast => tr('Breakfast'),
+  MealType.lunch => tr('Lunch'),
+  MealType.dinner => tr('Dinner'),
+  MealType.snack => tr('Snack'),
 };
 
 double? _d(dynamic v) => v == null ? null : (v as num).toDouble();

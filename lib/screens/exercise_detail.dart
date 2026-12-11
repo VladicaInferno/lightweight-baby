@@ -6,6 +6,7 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../l10n.dart';
 
 class ExerciseDetailScreen extends StatefulWidget {
   final String exerciseId;
@@ -40,8 +41,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       if (y != null) pts.add(TrendPoint(s.start, y));
     }
     final unit = switch (metric) {
-      _Metric.reps => ex.kind == ExKind.time ? 's' : 'reps',
-      _ => 'kg',
+      _Metric.reps => ex.kind == ExKind.time ? 's' : tr('reps'),
+      _ => tr('kg'),
     };
     double? gain;
     if (first != null &&
@@ -53,19 +54,22 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(ex.name.toUpperCase(), overflow: TextOverflow.ellipsis),
+        title: Text(exName(ex).toUpperCase(), overflow: TextOverflow.ellipsis),
         actions: [
           if (ex.custom)
             IconButton(
-              tooltip: 'Delete exercise',
+              tooltip: tr('Delete exercise'),
               icon: const Icon(Icons.delete_outline),
               onPressed: () async {
                 final nav = Navigator.of(context);
                 if (await confirm(
                   context,
-                  'Delete exercise?',
-                  'Remove "${ex.name}" from your library. Logged results stay in history.',
-                  ok: 'Delete',
+                  tr('Delete exercise?'),
+                  tr(
+                    'Remove "{0}" from your library. Logged results stay in history.',
+                    [exName(ex)],
+                  ),
+                  ok: tr('Delete'),
                   danger: true,
                 )) {
                   st.deleteCustomExercise(ex.id);
@@ -83,11 +87,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           Wrap(
             spacing: 8,
             children: [
-              Chip(label: Text(ex.muscle)),
+              Chip(label: Text(tr(ex.muscle))),
               if (ex.equipment.isNotEmpty) Chip(label: Text(ex.equipment)),
               if (ex.kind != ExKind.weight)
                 Chip(
-                  label: Text(ex.kind == ExKind.time ? 'Timed' : 'Bodyweight'),
+                  label: Text(
+                    ex.kind == ExKind.time ? 'Timed' : tr('Bodyweight'),
+                  ),
                 ),
             ],
           ),
@@ -96,7 +102,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             children: [
               Expanded(
                 child: StatTile(
-                  'Last',
+                  tr('Last'),
                   last == null
                       ? '–'
                       : describeResult(
@@ -110,7 +116,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: StatTile(
-                  'Best',
+                  tr('Best'),
                   best == null
                       ? '–'
                       : describeResult(
@@ -128,19 +134,19 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             children: [
               Expanded(
                 child: StatTile(
-                  'Est. 1RM',
+                  tr('Est. 1RM'),
                   best?.e1rm == null
                       ? '–'
                       : fmtKg((best!.e1rm! * 2).round() / 2),
-                  unit: best?.e1rm == null ? null : 'kg',
+                  unit: best?.e1rm == null ? null : tr('kg'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: StatTile(
-                  'Total gain',
+                  tr('Total gain'),
                   gain == null ? '–' : '${gain >= 0 ? '+' : ''}${fmtKg(gain)}',
-                  unit: gain == null ? null : 'kg',
+                  unit: gain == null ? null : tr('kg'),
                   valueColor: gain == null
                       ? null
                       : (gain > 0 ? C.green : (gain < 0 ? C.redHi : null)),
@@ -149,9 +155,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             ],
           ),
           SectionTitle(
-            'Progress',
+            tr('Progress'),
             trailing: Text(
-              '${hist.length} sessions',
+              tr('{0} sessions', [hist.length]),
               style: const TextStyle(color: C.text3),
             ),
           ),
@@ -160,10 +166,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: SegmentedButton<_Metric>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: _Metric.weight, label: Text('Weight')),
-                  ButtonSegment(value: _Metric.e1rm, label: Text('Est. 1RM')),
-                  ButtonSegment(value: _Metric.reps, label: Text('Reps')),
+                segments: [
+                  ButtonSegment(
+                    value: _Metric.weight,
+                    label: Text(tr('Weight')),
+                  ),
+                  ButtonSegment(
+                    value: _Metric.e1rm,
+                    label: Text(tr('Est. 1RM')),
+                  ),
+                  ButtonSegment(value: _Metric.reps, label: Text(tr('Reps'))),
                 ],
                 selected: {_m},
                 onSelectionChanged: (s) => setState(() => _m = s.first),
@@ -178,7 +190,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             child: TrendChart(raw: pts, unit: unit, height: 220),
           ),
           if (hist.isNotEmpty) ...[
-            const SectionTitle('History'),
+            SectionTitle(tr('History')),
             for (final (e, s) in hist.reversed)
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -193,7 +205,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               ),
           ],
           if (ex.instructions.isNotEmpty) ...[
-            const SectionTitle('How to'),
+            SectionTitle(tr('How to')),
             for (var i = 0; i < ex.instructions.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),

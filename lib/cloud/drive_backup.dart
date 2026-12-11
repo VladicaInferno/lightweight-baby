@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import '../csv_io.dart';
 import '../store.dart';
 import 'analysis_export.dart';
+import '../l10n.dart';
 
 /// Automatic backup to the user's Google Drive.
 ///
@@ -160,7 +161,7 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
           : 'Google sign-in failed: ${e.code.name} ${e.description ?? ''}';
       return msg;
     } catch (e) {
-      return 'Google sign-in failed: $e';
+      return tr('Google sign-in failed: {0}', [e]);
     }
   }
 
@@ -218,7 +219,7 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Uploads all files. Returns null on success, or an error message.
   Future<String?> backup({bool interactive = false}) async {
-    if (!connected) return 'Google Drive is not connected';
+    if (!connected) return tr('Google Drive is not connected');
     if (busy) return null;
     busy = true;
     notifyListeners();
@@ -230,7 +231,7 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
       var token = await _token(interactive: interactive);
       if (token == null) {
         needsSignIn = true;
-        throw const _DriveError('Sign in to Google again (tap Connect)');
+        throw _DriveError(tr('Sign in to Google again (tap Connect)'));
       }
       try {
         await _uploadAll(token);
@@ -241,7 +242,7 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
         token = await _token(interactive: interactive);
         if (token == null) {
           needsSignIn = true;
-          throw const _DriveError('Sign in to Google again (tap Connect)');
+          throw _DriveError(tr('Sign in to Google again (tap Connect)'));
         }
         await _uploadAll(token);
       }
@@ -251,7 +252,7 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
     } on _DriveError catch (e) {
       err = e.message;
     } on SocketException {
-      err = 'No internet connection';
+      err = tr('No internet connection');
     } on GoogleSignInException catch (e) {
       err = 'Google sign-in: ${e.code.name}';
     } catch (e) {
@@ -384,7 +385,7 @@ class DriveApi {
         msg = (jsonDecode(r.body)['error']?['message'] ?? r.body).toString();
       } catch (_) {}
       if (r.statusCode == 403 && msg.contains('has not been used')) {
-        msg = 'Google Drive API is not enabled in the Google Cloud project';
+        msg = tr('Google Drive API is not enabled in the Google Cloud project');
       }
       throw _DriveError('$what failed (${r.statusCode}): $msg');
     }

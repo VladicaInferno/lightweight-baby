@@ -8,6 +8,7 @@ import '../food/meal.dart';
 import '../models.dart';
 import '../store.dart';
 import 'watch_match.dart';
+import '../l10n.dart';
 
 /// Reads workouts (calories, heart rate) that watch apps such as Mi Fitness
 /// write to Android Health Connect, and links them to the app's workouts.
@@ -105,21 +106,23 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Asks for Health Connect read access. Returns an error text or null.
   Future<String?> connect() async {
-    if (!supported) return 'Health Connect is Android only';
+    if (!supported) return tr('Health Connect is Android only');
     try {
       await _ensure();
       sdkStatus = await _h.getHealthConnectSdkStatus();
       if (sdkStatus ==
           HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
         await _h.installHealthConnect();
-        return 'Install or update Health Connect, then try again';
+        return tr('Install or update Health Connect, then try again');
       }
       if (sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
-        return 'Health Connect is not available on this phone';
+        return tr('Health Connect is not available on this phone');
       }
       final ok = await _h.requestAuthorization(_types, permissions: _read);
       if (!ok) {
-        return 'Permission not granted. Allow "Exercise", "Heart rate" and calories for Lightweight Baby in Health Connect';
+        return tr(
+          'Permission not granted. Allow "Exercise", "Heart rate" and calories for Lightweight Baby in Health Connect',
+        );
       }
       // Older than 30 days needs one more permission (optional).
       try {
@@ -139,7 +142,7 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
       }
       return await sync(days: 60);
     } catch (e) {
-      return 'Health Connect: $e';
+      return tr('Health Connect: {0}', [e]);
     } finally {
       notifyListeners();
     }
@@ -173,7 +176,7 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
         permissions: [HealthDataAccess.READ],
       );
       if (granted != true) {
-        lastError = 'No access to Health Connect. Tap "Permissions"';
+        lastError = tr('No access to Health Connect. Tap "Permissions"');
         return lastError;
       }
       final now = DateTime.now();
@@ -184,7 +187,7 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
       lastError = null;
       return null;
     } catch (e) {
-      lastError = 'Sync failed: $e';
+      lastError = tr('Sync failed: {0}', [e]);
       debugPrint(lastError);
       return lastError;
     } finally {
@@ -219,7 +222,7 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
       return null;
     } catch (e) {
       debugPrint('energy sync: $e');
-      return 'Health Connect: $e';
+      return tr('Health Connect: {0}', [e]);
     } finally {
       if (!inner) notifyListeners();
     }

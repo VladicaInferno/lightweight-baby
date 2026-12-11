@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models.dart';
 import 'theme.dart';
+import 'l10n.dart';
 
 /// Two-frame looping animation (start ⇄ end position) built from the
 /// exercise photos. Works like a GIF but stays tiny and fully offline.
@@ -268,9 +269,9 @@ Future<double?> askNumber(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
-          FilledButton(onPressed: submit, child: const Text('OK')),
+          FilledButton(onPressed: submit, child: Text(tr('OK'))),
         ],
       );
     },
@@ -281,7 +282,7 @@ Future<bool> confirm(
   BuildContext context,
   String title,
   String body, {
-  String ok = 'OK',
+  String? ok,
   bool danger = false,
 }) async {
   final r = await showDialog<bool>(
@@ -292,14 +293,14 @@ Future<bool> confirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel', style: TextStyle(color: C.text2)),
+          child: Text(tr('Cancel'), style: TextStyle(color: C.text2)),
         ),
         FilledButton(
           style: danger
               ? FilledButton.styleFrom(backgroundColor: C.redHi)
               : null,
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(ok),
+          child: Text(ok ?? tr('OK')),
         ),
       ],
     ),
@@ -319,9 +320,11 @@ String describeResult(ExKind kind, double? w, int? reps, int? sec) {
     case ExKind.time:
       return sec == null ? '–' : fmtSeconds(sec);
     case ExKind.bodyweight:
-      final load = (w == null || w == 0) ? 'BW' : 'BW+${fmtKg(w)} kg';
+      final load = (w == null || w == 0)
+          ? tr('BW')
+          : '${tr('BW')}+${fmtKg(w)} ${tr('kg')}';
       return reps == null ? load : '$load × $reps';
     case ExKind.weight:
-      return '${fmtKg(w)} kg × ${reps ?? '–'}';
+      return '${fmtKg(w)} ${tr('kg')} × ${reps ?? '–'}';
   }
 }

@@ -8,6 +8,7 @@ import '../widgets.dart';
 import 'exercise_detail.dart';
 import 'library.dart';
 import 'watch.dart';
+import '../l10n.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key});
@@ -18,10 +19,10 @@ class ProgressScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('PROGRESS'),
+          title: Text(tr('PROGRESS')),
           actions: [
             IconButton(
-              tooltip: 'Exercise library',
+              tooltip: tr('Exercise library'),
               icon: const Icon(Icons.menu_book_outlined),
               onPressed: () => Navigator.push(
                 context,
@@ -29,14 +30,14 @@ class ProgressScreen extends StatelessWidget {
               ),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             indicatorColor: C.red,
             labelColor: C.text,
             unselectedLabelColor: C.text3,
             dividerColor: C.line,
             tabs: [
-              Tab(text: 'Exercises'),
-              Tab(text: 'Workouts'),
+              Tab(text: tr('Exercises')),
+              Tab(text: tr('Workouts')),
             ],
           ),
         ),
@@ -71,9 +72,9 @@ class _ExercisesTab extends StatelessWidget {
       }
     }
     if (ids.isEmpty && planIds.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'Finish a workout to see progress.',
+          tr('Finish a workout to see progress.'),
           style: TextStyle(color: C.text2),
         ),
       );
@@ -83,7 +84,7 @@ class _ExercisesTab extends StatelessWidget {
       children: [
         for (final id in ids) _ExerciseProgressTile(id),
         if (planIds.isNotEmpty) ...[
-          const SectionTitle('Not logged yet'),
+          SectionTitle(tr('Not logged yet')),
           for (final id in planIds) _ExerciseProgressTile(id),
         ],
       ],
@@ -106,7 +107,7 @@ class _ExerciseProgressTile extends StatelessWidget {
         h.last.$1.weight != null) {
       final d = h.last.$1.weight! - h.first.$1.weight!;
       if (d.abs() > 0.001) {
-        delta = '${d > 0 ? '+' : '−'}${fmtKg(d.abs())} kg';
+        delta = '${d > 0 ? '+' : '−'}${fmtKg(d.abs())} ${tr('kg')}';
         dc = d > 0 ? C.green : C.redHi;
       }
     }
@@ -134,14 +135,16 @@ class _ExerciseProgressTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        ex.name,
+                        exName(ex),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        h.isEmpty ? ex.muscle : '${h.length} sessions',
+                        h.isEmpty
+                            ? tr(ex.muscle)
+                            : tr('{0} sessions', [h.length]),
                         style: const TextStyle(color: C.text3, fontSize: 12),
                       ),
                     ],
@@ -190,9 +193,9 @@ class _WorkoutsTab extends StatelessWidget {
     final st = AppStore.instance;
     final list = st.sessions.reversed.toList();
     if (list.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'No workouts yet. Go lift!',
+          tr('No workouts yet. Go lift!'),
           style: TextStyle(color: C.text2),
         ),
       );
@@ -209,18 +212,20 @@ class _WorkoutsTab extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: StatTile('Workouts', '${list.length}')),
+            Expanded(child: StatTile(tr('Workouts'), '${list.length}')),
             const SizedBox(width: 8),
-            Expanded(child: StatTile('Last 30 d', '$last30')),
+            Expanded(child: StatTile(tr('Last 30 d'), '$last30')),
             const SizedBox(width: 8),
-            Expanded(child: StatTile('Hours', (mins / 60).toStringAsFixed(1))),
+            Expanded(
+              child: StatTile(tr('Hours'), (mins / 60).toStringAsFixed(1)),
+            ),
           ],
         ),
         const SizedBox(height: 8),
         StatTile(
-          'Calories burned (total)',
+          tr('Calories burned (total)'),
           NumberFormat.decimalPattern().format(kcal),
-          unit: 'kcal',
+          unit: tr('kcal'),
         ),
         const SizedBox(height: 8),
         for (final s in list)
@@ -274,11 +279,16 @@ class _WorkoutsTab extends StatelessWidget {
                             Text(
                               [
                                 s.fromWatch
-                                    ? 'Watch workout'
-                                    : '${s.entries.where((e) => !e.skipped).length} exercises',
+                                    ? tr('Watch workout')
+                                    : tr('{0} exercises', [
+                                        s.entries
+                                            .where((e) => !e.skipped)
+                                            .length,
+                                      ]),
                                 if (s.durationMin != null)
-                                  '${s.durationMin} min',
-                                if (s.calories != null) '${s.calories} kcal',
+                                  '${s.durationMin} ${tr('min')}',
+                                if (s.calories != null)
+                                  '${s.calories} ${tr('kcal')}',
                                 if (s.avgHr != null) '♥ ${s.avgHr}',
                               ].join(' · '),
                               style: const TextStyle(
@@ -353,9 +363,9 @@ class SessionDetailScreen extends StatelessWidget {
                   final nav = Navigator.of(context);
                   if (await confirm(
                     context,
-                    'Delete workout?',
-                    'This workout and its results will be removed.',
-                    ok: 'Delete',
+                    tr('Delete workout?'),
+                    tr('This workout and its results will be removed.'),
+                    ok: tr('Delete'),
                     danger: true,
                   )) {
                     nav.pop();
@@ -380,8 +390,8 @@ class SessionDetailScreen extends StatelessWidget {
                     child: _edit(
                       context,
                       s,
-                      'Duration',
-                      'min',
+                      tr('Duration'),
+                      tr('min'),
                       s.durationMin,
                       (v) => s.durationMin = v,
                     ),
@@ -391,8 +401,8 @@ class SessionDetailScreen extends StatelessWidget {
                     child: _edit(
                       context,
                       s,
-                      'Active',
-                      'kcal',
+                      tr('Active'),
+                      tr('kcal'),
                       s.calories,
                       (v) => s.calories = v,
                     ),
@@ -402,8 +412,8 @@ class SessionDetailScreen extends StatelessWidget {
                     child: _edit(
                       context,
                       s,
-                      'Total',
-                      'kcal',
+                      tr('Total'),
+                      tr('kcal'),
                       s.totalKcal,
                       (v) => s.totalKcal = v,
                     ),
@@ -417,8 +427,8 @@ class SessionDetailScreen extends StatelessWidget {
                     child: _edit(
                       context,
                       s,
-                      'Avg HR',
-                      'bpm',
+                      tr('Avg HR'),
+                      tr('bpm'),
                       s.avgHr,
                       (v) => s.avgHr = v,
                     ),
@@ -428,8 +438,8 @@ class SessionDetailScreen extends StatelessWidget {
                     child: _edit(
                       context,
                       s,
-                      'Max HR',
-                      'bpm',
+                      tr('Max HR'),
+                      tr('bpm'),
                       s.maxHr,
                       (v) => s.maxHr = v,
                     ),
@@ -438,15 +448,15 @@ class SessionDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               WatchLinkTile(session: s),
-              const SectionTitle('Exercises'),
+              SectionTitle(tr('Exercises')),
               for (final e in s.entries)
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                   leading: ExThumb(st.exercise(e.exerciseId), size: 44),
-                  title: Text(st.exercise(e.exerciseId).name),
+                  title: Text(exName(st.exercise(e.exerciseId))),
                   trailing: Text(
                     e.skipped
-                        ? 'skipped'
+                        ? tr('skipped')
                         : describeResult(
                             st.exercise(e.exerciseId).kind,
                             e.weight,

@@ -44,6 +44,7 @@ void main() {
     ]);
     await _font('MaterialIcons', ['$mf/MaterialIcons-Regular.otf']);
     await _font('BebasNeue', ['assets/fonts/BebasNeue-Regular.ttf']);
+    await _font('Oswald', ['assets/fonts/Oswald.ttf']);
   });
 
   Future<void> seedData() async {
@@ -242,5 +243,22 @@ void main() {
       '15_meal',
     );
     await shot(tester, const NutritionProfileScreen(), '16_profile');
+    // Ukrainian
+    st.settings.language = 'uk';
+    await shot(tester, const HomeShell(), '17_uk_home');
+    await shot(tester, const FoodScreen(), '18_uk_food');
+    st.startSession(st.activePlan!, 0);
+    st.active!.currentIndex = 1;
+    await shot(tester, WorkoutScreen(key: UniqueKey()), '19_uk_workout');
+    st.discardActive();
+    await shot(
+      tester,
+      const HomeShell(),
+      '20_uk_settings',
+      act: () async {
+        await tester.tap(find.text('Опції'));
+      },
+    );
+    st.settings.language = 'en';
   });
 }

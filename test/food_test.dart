@@ -8,10 +8,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lightweight_baby/cloud/analysis_export.dart';
 import 'package:lightweight_baby/csv_io.dart';
+import 'package:lightweight_baby/l10n.dart';
+import 'package:lightweight_baby/l10n_uk.dart';
 import 'package:lightweight_baby/food/food_ai.dart';
 import 'package:lightweight_baby/food/meal.dart';
 import 'package:lightweight_baby/food/nutrition.dart';
 import 'package:lightweight_baby/models.dart';
+import 'package:lightweight_baby/screens/settings.dart';
+import 'package:lightweight_baby/theme.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lightweight_baby/store.dart';
 
 void main() {
@@ -321,5 +326,60 @@ void main() {
         ai.clientFactory = http.Client.new;
       },
     );
+  });
+
+  test('Ukrainian: tr, exercise names, Claude asked in Ukrainian', () async {
+    final st = await fresh();
+    expect(tr('Settings'), 'Settings');
+    st.settings.language = 'uk';
+    expect(tr('Settings'), isNot('Settings'));
+    expect(tr('Settings'), uk['Settings']);
+    expect(tr('No such text {0}', [1]), 'No such text 1');
+    final bench = st.exercises.firstWhere((e) => e.id == 'bench_press');
+    expect(exName(bench), 'Жим лежачи');
+    for (final e in st.exercises.where((e) => !e.custom)) {
+      expect(ukExercises.containsKey(e.id), isTrue, reason: e.id);
+    }
+    final b = FoodAI.requestBody(model: 'm', text: 'борщ', lang: 'uk');
+    final content = (b['messages'] as List).single['content'] as List;
+    expect(content.last['text'], contains('Ukrainian'));
+    final en = FoodAI.requestBody(model: 'm', text: 'x');
+    expect(
+      ((en['messages'] as List).single['content'] as List).last['text'],
+      isNot(contains('Ukrainian')),
+    );
+    final j = st.settings.toJson();
+    expect(AppSettings.fromJson(j).language, 'uk');
+    st.settings.language = 'en';
+  });
+
+  testWidgets('Settings: picking Sonnet shows and saves', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.runAsync(fresh);
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: ListenableBuilder(
+          listenable: AppStore.instance,
+          builder: (_, _) => const SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    Icon radio(String label) => tester.widget<Icon>(
+      find.descendant(
+        of: find.widgetWithText(ListTile, label),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(radio('Haiku 5.5').icon, Icons.radio_button_checked);
+    await tester.tap(find.text('Sonnet 5.5'));
+    await tester.pump();
+    expect(AppStore.instance.settings.aiModel, 'sonnet');
+    expect(radio('Sonnet 5.5').icon, Icons.radio_button_checked);
+    expect(radio('Haiku 5.5').icon, Icons.radio_button_off);
   });
 }

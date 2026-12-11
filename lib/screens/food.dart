@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'food_setup.dart';
 import 'meal_edit.dart';
+import '../l10n.dart';
 
 class FoodScreen extends StatefulWidget {
   const FoodScreen({super.key});
@@ -49,8 +50,8 @@ class _FoodScreenState extends State<FoodScreen> {
 
   String _dayLabel() {
     final today = dateOnly(DateTime.now());
-    if (_day == today) return 'TODAY';
-    if (_day == today.subtract(const Duration(days: 1))) return 'YESTERDAY';
+    if (_day == today) return tr('TODAY');
+    if (_day == today.subtract(const Duration(days: 1))) return tr('YESTERDAY');
     return DateFormat('EEE d MMM').format(_day).toUpperCase();
   }
 
@@ -84,10 +85,10 @@ class _FoodScreenState extends State<FoodScreen> {
         final meals = st.mealsOn(_day);
         return Scaffold(
           appBar: AppBar(
-            title: const Text('FOOD'),
+            title: Text(tr('FOOD')),
             actions: [
               IconButton(
-                tooltip: 'Profile & goal',
+                tooltip: tr('Profile & goal'),
                 icon: const Icon(Icons.person_outline),
                 onPressed: () => editNutritionProfile(context),
               ),
@@ -105,8 +106,10 @@ class _FoodScreenState extends State<FoodScreen> {
                 if (!n.profileComplete) ...[
                   _Banner(
                     icon: Icons.person_add_alt_1_outlined,
-                    title: 'Set up your profile',
-                    text: 'Sex, age, height and goal: needed to work out how much you burn and your daily target.',
+                    title: tr('Set up your profile'),
+                    text: tr(
+                      'Sex, age, height and goal: needed to work out how much you burn and your daily target.',
+                    ),
                     onTap: () => editNutritionProfile(context),
                   ),
                   const SizedBox(height: 10),
@@ -118,8 +121,10 @@ class _FoodScreenState extends State<FoodScreen> {
                   const SizedBox(height: 10),
                   _Banner(
                     icon: Icons.key_outlined,
-                    title: 'Add your Claude API key',
-                    text: 'Needed to estimate calories from photos. It stays on this phone.',
+                    title: tr('Add your Claude API key'),
+                    text: tr(
+                      'Needed to estimate calories from photos. It stays on this phone.',
+                    ),
                     onTap: () => editApiKey(context),
                   ),
                 ],
@@ -128,8 +133,10 @@ class _FoodScreenState extends State<FoodScreen> {
                   const SizedBox(height: 10),
                   _Banner(
                     icon: Icons.favorite_border,
-                    title: 'Allow steps & resting calories',
-                    text: 'Health Connect needs two more permissions for the daily balance.',
+                    title: tr('Allow steps & resting calories'),
+                    text: tr(
+                      'Health Connect needs two more permissions for the daily balance.',
+                    ),
                     onTap: () async {
                       final err = await HealthSync.instance.connect();
                       if (context.mounted && err != null) toast(context, err);
@@ -139,16 +146,16 @@ class _FoodScreenState extends State<FoodScreen> {
                 for (final t in MealType.values)
                   ..._mealGroup(t, meals.where((m) => m.type == t).toList()),
                 if (meals.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 28),
                     child: Center(
                       child: Text(
-                        'No meals logged this day',
+                        tr('No meals logged this day'),
                         style: TextStyle(color: C.text3),
                       ),
                     ),
                   ),
-                const SectionTitle('Forecast'),
+                SectionTitle(tr('Forecast')),
                 _ForecastCard(n: n),
               ],
             ),
@@ -196,7 +203,7 @@ class _FoodScreenState extends State<FoodScreen> {
         child: FilledButton.icon(
           onPressed: () => _add(MealInput.camera),
           icon: const Icon(Icons.photo_camera),
-          label: const Text('PHOTO'),
+          label: Text(tr('PHOTO')),
         ),
       ),
       const SizedBox(width: 8),
@@ -225,7 +232,7 @@ class _FoodScreenState extends State<FoodScreen> {
       SectionTitle(
         mealLabel(t),
         trailing: Text(
-          '${kcal.round()} kcal',
+          '${kcal.round()} ${tr('kcal')}',
           style: const TextStyle(color: C.text2, fontWeight: FontWeight.w600),
         ),
       ),
@@ -283,17 +290,23 @@ class _SummaryCard extends StatelessWidget {
 
     String burnedLine;
     if (b.burned == null) {
-      burnedLine = 'Fill in your profile to see calories burned';
+      burnedLine = tr('Fill in your profile to see calories burned');
     } else if (b.source == BurnSource.watch && b.activeKcal != null) {
       burnedLine =
-          'Resting ${b.bmr!.round()} + active ${b.activeKcal} (watch)'
-          '${b.steps != null ? ' · ${NumberFormat.decimalPattern().format(b.steps)} steps' : ''}';
+          tr('Resting {0} + active {1} (watch)', [
+            b.bmr!.round(),
+            b.activeKcal,
+          ]) +
+          '${b.steps != null ? ' · ${NumberFormat.decimalPattern().format(b.steps)} ${tr('steps')}' : ''}';
     } else if (b.source == BurnSource.watch) {
-      burnedLine = 'Total from the watch';
+      burnedLine = tr('Total from the watch');
     } else {
       burnedLine =
-          'Resting ${b.bmr!.round()} × ${activityFactor(n.s.activity)} activity (estimate)'
-          '${b.steps != null ? ' · ${NumberFormat.decimalPattern().format(b.steps)} steps' : ''}';
+          tr('Resting {0} × {1} activity (estimate)', [
+            b.bmr!.round(),
+            activityFactor(n.s.activity),
+          ]) +
+          '${b.steps != null ? ' · ${NumberFormat.decimalPattern().format(b.steps)} ${tr('steps')}' : ''}';
     }
 
     return Container(
@@ -313,7 +326,9 @@ class _SummaryCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                  target == null ? 'kcal eaten' : '/ ${target.round()} kcal',
+                  target == null
+                      ? tr('kcal eaten')
+                      : '/ ${target.round()} ${tr('kcal')}',
                   style: const TextStyle(color: C.text2, fontSize: 15),
                 ),
               ),
@@ -327,7 +342,7 @@ class _SummaryCard extends StatelessWidget {
                       style: disp(30, color: over ? C.redHi : C.green),
                     ),
                     Text(
-                      over ? 'OVER' : 'LEFT',
+                      over ? 'OVER' : tr('LEFT'),
                       style: const TextStyle(
                         color: C.text3,
                         fontSize: 11,
@@ -352,9 +367,14 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              _Macro('Protein', b.eaten.protein, target: pTarget, color: C.red),
-              _Macro('Fat', b.eaten.fat),
-              _Macro('Carbs', b.eaten.carbs),
+              _Macro(
+                tr('Protein'),
+                b.eaten.protein,
+                target: pTarget,
+                color: C.red,
+              ),
+              _Macro(tr('Fat'), b.eaten.fat),
+              _Macro(tr('Carbs'), b.eaten.carbs),
             ],
           ),
           const Divider(height: 28),
@@ -362,13 +382,13 @@ class _SummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _kv(
-                  b.complete ? 'BURNED' : 'BURNED (DAY)',
+                  b.complete ? 'BURNED' : tr('BURNED (DAY)'),
                   b.burned == null ? '–' : b.burned!.round().toString(),
                 ),
               ),
               Expanded(
                 child: _kv(
-                  'BALANCE',
+                  tr('BALANCE'),
                   b.balance == null
                       ? '–'
                       : '${b.balance! > 0 ? '+' : ''}${b.balance!.round()}',
@@ -385,8 +405,8 @@ class _SummaryCard extends StatelessWidget {
             style: const TextStyle(color: C.text3, fontSize: 12),
           ),
           if (!b.complete && b.source == BurnSource.watch)
-            const Text(
-              'Active calories so far today; the day is not over yet.',
+            Text(
+              tr('Active calories so far today; the day is not over yet.'),
               style: TextStyle(color: C.text3, fontSize: 12),
             ),
         ],
@@ -442,7 +462,9 @@ class _Macro extends StatelessWidget {
                 style: disp(26, color: color ?? C.text),
               ),
               TextSpan(
-                text: target == null ? ' g' : ' / ${target!.round()} g',
+                text: target == null
+                    ? ' ${tr('g')}'
+                    : ' / ${target!.round()} ${tr('g')}',
                 style: const TextStyle(color: C.text2, fontSize: 12),
               ),
             ],
@@ -487,8 +509,12 @@ class _MealTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${DateFormat('HH:mm').format(m.time)} · '
-                      'P ${m.protein.round()} · F ${m.fat.round()} · C ${m.carbs.round()}',
+                      '${DateFormat('HH:mm').format(m.time)} · ' +
+                          tr('P {0} · F {1} · C {2}', [
+                            m.protein.round(),
+                            m.fat.round(),
+                            m.carbs.round(),
+                          ]),
                       style: const TextStyle(color: C.text3, fontSize: 12),
                     ),
                   ],
@@ -499,8 +525,8 @@ class _MealTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(m.kcal.round().toString(), style: disp(28)),
-                  const Text(
-                    'KCAL',
+                  Text(
+                    tr('KCAL'),
                     style: TextStyle(
                       color: C.text3,
                       fontSize: 10,
@@ -559,22 +585,27 @@ class _ForecastCard extends StatelessWidget {
   const _ForecastCard({required this.n});
   final Nutrition n;
 
-  String _kg(double v) => '${v > 0 ? '+' : ''}${v.toStringAsFixed(2)} kg/wk';
+  String _kg(double v) =>
+      '${v > 0 ? '+' : ''}${v.toStringAsFixed(2)} ${tr('kg/wk')}';
 
   @override
   Widget build(BuildContext context) {
     final f = n.forecast();
     final s = n.s;
     final goal = switch (s.goal) {
-      'cut' => 'Cut −${(s.goalRateG / 1000).toStringAsFixed(2)} kg/wk',
-      'bulk' => 'Bulk +${(s.goalRateG / 1000).toStringAsFixed(2)} kg/wk',
-      _ => 'Maintain weight',
+      'cut' => tr('Cut −{0} kg/wk', [(s.goalRateG / 1000).toStringAsFixed(2)]),
+      'bulk' => tr('Bulk +{0} kg/wk', [
+        (s.goalRateG / 1000).toStringAsFixed(2),
+      ]),
+      _ => tr('Maintain weight'),
     };
     final w = n.weightOn(DateTime.now());
     String? in4;
     final rate = f.kgPerWeekCalories ?? f.kgPerWeekScale;
     if (w != null && rate != null) {
-      in4 = '${(w + rate * 4).toStringAsFixed(1)} kg in 4 weeks at this pace';
+      in4 = tr('{0} kg in 4 weeks at this pace', [
+        (w + rate * 4).toStringAsFixed(1),
+      ]);
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -597,20 +628,23 @@ class _ForecastCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _stat(
-                  'BY CALORIES',
+                  tr('BY CALORIES'),
                   f.kgPerWeekCalories == null ? '–' : _kg(f.kgPerWeekCalories!),
                   f.days == 0
-                      ? 'Log 2+ meals a day'
-                      : 'avg ${f.avgBalance! > 0 ? '+' : ''}${f.avgBalance!.round()} kcal/day, ${f.days} d',
+                      ? tr('Log 2+ meals a day')
+                      : tr('avg {0} kcal/day, {1} d', [
+                          '${f.avgBalance! > 0 ? '+' : ''}${f.avgBalance!.round()}',
+                          f.days,
+                        ]),
                 ),
               ),
               Expanded(
                 child: _stat(
-                  'BY SCALE',
+                  tr('BY SCALE'),
                   f.kgPerWeekScale == null ? '–' : _kg(f.kgPerWeekScale!),
                   f.kgPerWeekScale == null
-                      ? 'Weigh in 3+ times / week'
-                      : '${f.weighIns} weigh-ins, 3 weeks',
+                      ? tr('Weigh in 3+ times / week')
+                      : tr('{0} weigh-ins, 3 weeks', [f.weighIns]),
                 ),
               ),
             ],
@@ -634,12 +668,16 @@ class _ForecastCard extends StatelessWidget {
   String _verdict(double cal, double scale) {
     final diff = scale - cal;
     if (diff.abs() < 0.2) {
-      return 'The scale agrees with your food log.';
+      return tr('The scale agrees with your food log.');
     }
     if (diff > 0) {
-      return 'The scale goes up faster than the log says: probably some meals or oil are not logged.';
+      return tr(
+        'The scale goes up faster than the log says: probably some meals or oil are not logged.',
+      );
     }
-    return 'You lose faster than the log says: portions may be estimated too high (or water weight).';
+    return tr(
+      'You lose faster than the log says: portions may be estimated too high (or water weight).',
+    );
   }
 
   Widget _stat(String k, String v, String sub) => Column(

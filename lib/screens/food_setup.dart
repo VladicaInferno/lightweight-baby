@@ -6,6 +6,7 @@ import '../food/nutrition.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../l10n.dart';
 
 /// Asks for the Claude API key. Returns true when a working key is saved.
 Future<bool> editApiKey(BuildContext context) async {
@@ -28,7 +29,7 @@ Future<bool> editApiKey(BuildContext context) async {
               err = null;
             });
             final e = await ai.testKey(k);
-            if (e != null && !e.startsWith('No internet')) {
+            if (e != null && !e.startsWith(tr('No internet'))) {
               set(() {
                 busy = false;
                 err = e;
@@ -40,20 +41,22 @@ Future<bool> editApiKey(BuildContext context) async {
           }
 
           return AlertDialog(
-            title: const Text('Claude API key'),
+            title: Text(tr('Claude API key')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Create a key at console.anthropic.com → API keys, then paste it here. '
-                  'It is stored encrypted on this phone only (never in backups or Drive).',
+                Text(
+                  tr(
+                    'Create a key at console.anthropic.com → API keys, then paste it here. '
+                    'It is stored encrypted on this phone only (never in backups or Drive).',
+                  ),
                   style: TextStyle(color: C.text2),
                 ),
                 if (cur != null && cur.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
-                    'Current: ${FoodAI.mask(cur)}',
+                    tr('Current: {0}', [FoodAI.mask(cur)]),
                     style: const TextStyle(color: C.text3),
                   ),
                 ],
@@ -75,7 +78,7 @@ Future<bool> editApiKey(BuildContext context) async {
                       if (d?.text != null) ctl.text = d!.text!.trim();
                     },
                     icon: const Icon(Icons.content_paste, size: 18),
-                    label: const Text('Paste'),
+                    label: Text(tr('Paste')),
                   ),
                 ),
                 if (err != null)
@@ -91,11 +94,11 @@ Future<bool> editApiKey(BuildContext context) async {
                           await ai.setKey(null);
                           if (ctx.mounted) Navigator.pop(ctx, false);
                         },
-                  child: const Text('Remove', style: TextStyle(color: C.text2)),
+                  child: Text(tr('Remove'), style: TextStyle(color: C.text2)),
                 ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel', style: TextStyle(color: C.text2)),
+                child: Text(tr('Cancel'), style: TextStyle(color: C.text2)),
               ),
               FilledButton(
                 onPressed: busy ? null : save,
@@ -108,7 +111,7 @@ Future<bool> editApiKey(BuildContext context) async {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Save'),
+                    : Text(tr('Save')),
               ),
             ],
           );
@@ -150,16 +153,16 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
         final burn = n.expectedBurn();
         final target = n.target();
         return Scaffold(
-          appBar: AppBar(title: const Text('PROFILE & GOAL')),
+          appBar: AppBar(title: Text(tr('PROFILE & GOAL'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
-              const SectionTitle('You'),
+              SectionTitle(tr('You')),
               Row(
                 children: [
-                  for (final (k, l) in const [
-                    ('male', 'Male'),
-                    ('female', 'Female'),
+                  for (final (k, l) in [
+                    ('male', tr('Male')),
+                    ('female', tr('Female')),
                   ]) ...[
                     Expanded(
                       child: ChoiceChip(
@@ -180,15 +183,15 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
               _group([
                 ListTile(
                   leading: const Icon(Icons.cake_outlined),
-                  title: const Text('Year of birth'),
+                  title: Text(tr('Year of birth')),
                   trailing: Text(
-                    s.birthYear > 0 ? '${s.birthYear}' : 'Set',
+                    s.birthYear > 0 ? '${s.birthYear}' : tr('Set'),
                     style: disp(24, color: C.red),
                   ),
                   onTap: () async {
                     final v = await askNumber(
                       context,
-                      title: 'Year of birth',
+                      title: tr('Year of birth'),
                       initial: s.birthYear > 0 ? s.birthYear.toDouble() : null,
                       decimal: false,
                     );
@@ -199,16 +202,16 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.height),
-                  title: const Text('Height'),
+                  title: Text(tr('Height')),
                   trailing: Text(
-                    s.heightCm > 0 ? '${s.heightCm} cm' : 'Set',
+                    s.heightCm > 0 ? '${s.heightCm} ${tr('cm')}' : tr('Set'),
                     style: disp(24, color: C.red),
                   ),
                   onTap: () async {
                     final v = await askNumber(
                       context,
-                      title: 'Height',
-                      unit: 'cm',
+                      title: tr('Height'),
+                      unit: tr('cm'),
                       initial: s.heightCm > 0 ? s.heightCm.toDouble() : null,
                       decimal: false,
                     );
@@ -219,23 +222,27 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.monitor_weight_outlined),
-                  title: const Text('Body weight'),
-                  subtitle: const Text(
-                    '7-day average from the Body tab',
+                  title: Text(tr('Body weight')),
+                  subtitle: Text(
+                    tr('7-day average from the Body tab'),
                     style: TextStyle(color: C.text3),
                   ),
                   trailing: Text(
-                    w == null ? 'Log in Body' : '${w.toStringAsFixed(1)} kg',
+                    w == null
+                        ? tr('Log in Body')
+                        : '${w.toStringAsFixed(1)} ${tr('kg')}',
                     style: disp(24, color: C.text2),
                   ),
                 ),
               ]),
-              const SectionTitle('Daily activity'),
-              const Padding(
+              SectionTitle(tr('Daily activity')),
+              Padding(
                 padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
                 child: Text(
-                  'Used only when there is no watch data in Health Connect. '
-                  'With the watch the app counts resting energy + active calories it measured.',
+                  tr(
+                    'Used only when there is no watch data in Health Connect. '
+                    'With the watch the app counts resting energy + active calories it measured.',
+                  ),
                   style: TextStyle(color: C.text3, fontSize: 12),
                 ),
               ),
@@ -248,21 +255,21 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                           : Icons.radio_button_off,
                       color: s.activity == e.key ? C.red : C.text3,
                     ),
-                    title: Text('${e.value.$2}  ×${e.value.$1}'),
+                    title: Text('${tr(e.value.$2)}  ×${e.value.$1}'),
                     subtitle: Text(
-                      e.value.$3,
+                      tr(e.value.$3),
                       style: const TextStyle(color: C.text3),
                     ),
                     onTap: () => _set(() => s.activity = e.key),
                   ),
               ]),
-              const SectionTitle('Goal'),
+              SectionTitle(tr('Goal')),
               Row(
                 children: [
-                  for (final (k, l) in const [
-                    ('cut', 'Cut'),
-                    ('maintain', 'Maintain'),
-                    ('bulk', 'Bulk'),
+                  for (final (k, l) in [
+                    ('cut', tr('Cut')),
+                    ('maintain', tr('Maintain')),
+                    ('bulk', tr('Bulk')),
                   ]) ...[
                     Expanded(
                       child: ChoiceChip(
@@ -285,8 +292,15 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
               if (s.goal != 'maintain') ...[
                 const SizedBox(height: 12),
                 Text(
-                  '${s.goal == 'cut' ? 'Lose' : 'Gain'} ${(s.goalRateG / 1000).toStringAsFixed(2)} kg per week'
-                  ' (${(s.goalRateG / 1000 * kcalPerKg / 7).round()} kcal/day ${s.goal == 'cut' ? 'deficit' : 'surplus'})',
+                  tr(
+                    s.goal == 'cut'
+                        ? 'Lose {0} kg per week ({1} kcal/day deficit)'
+                        : 'Gain {0} kg per week ({1} kcal/day surplus)',
+                    [
+                      (s.goalRateG / 1000).toStringAsFixed(2),
+                      (s.goalRateG / 1000 * kcalPerKg / 7).round(),
+                    ],
+                  ),
                   style: const TextStyle(color: C.text2),
                 ),
                 Slider(
@@ -298,17 +312,19 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                 ),
                 Text(
                   s.goal == 'cut'
-                      ? 'Keeping muscle: 0.3–0.7 kg/wk (about 0.5–1 % of body weight).'
-                      : 'Lean bulk: 0.2–0.4 kg/wk.',
+                      ? tr(
+                          'Keeping muscle: 0.3–0.7 kg/wk (about 0.5–1 % of body weight).',
+                        )
+                      : tr('Lean bulk: 0.2–0.4 kg/wk.'),
                   style: const TextStyle(color: C.text3, fontSize: 12),
                 ),
               ],
-              const SectionTitle('Your numbers'),
+              SectionTitle(tr('Your numbers')),
               _group([
                 ListTile(
-                  title: const Text('Resting energy (BMR)'),
-                  subtitle: const Text(
-                    'Mifflin-St Jeor: what the body burns doing nothing',
+                  title: Text(tr('Resting energy (BMR)')),
+                  subtitle: Text(
+                    tr('Mifflin-St Jeor: what the body burns doing nothing'),
                     style: TextStyle(color: C.text3),
                   ),
                   trailing: Text(
@@ -317,9 +333,9 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                   ),
                 ),
                 ListTile(
-                  title: const Text('Burned per day'),
-                  subtitle: const Text(
-                    'Watch average of the last week, or BMR × activity',
+                  title: Text(tr('Burned per day')),
+                  subtitle: Text(
+                    tr('Watch average of the last week, or BMR × activity'),
                     style: TextStyle(color: C.text3),
                   ),
                   trailing: Text(
@@ -328,11 +344,11 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                   ),
                 ),
                 ListTile(
-                  title: const Text('Daily target'),
+                  title: Text(tr('Daily target')),
                   subtitle: Text(
                     s.kcalTarget > 0
-                        ? 'Set by hand. Tap to change or clear.'
-                        : 'Automatic. Tap to set your own.',
+                        ? tr('Set by hand. Tap to change or clear.')
+                        : tr('Automatic. Tap to set your own.'),
                     style: const TextStyle(color: C.text3),
                   ),
                   trailing: Text(
@@ -342,8 +358,8 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                   onTap: () async {
                     final v = await askNumber(
                       context,
-                      title: 'Daily target (0 = automatic)',
-                      unit: 'kcal',
+                      title: tr('Daily target (0 = automatic)'),
+                      unit: tr('kcal'),
                       initial: s.kcalTarget > 0
                           ? s.kcalTarget.toDouble()
                           : target?.roundToDouble(),
@@ -353,15 +369,15 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                   },
                 ),
                 ListTile(
-                  title: const Text('Protein target'),
-                  subtitle: const Text(
-                    '2 g per kg of body weight',
+                  title: Text(tr('Protein target')),
+                  subtitle: Text(
+                    tr('2 g per kg of body weight'),
                     style: TextStyle(color: C.text3),
                   ),
                   trailing: Text(
                     n.proteinTarget() == null
                         ? '–'
-                        : '${n.proteinTarget()!.round()} g',
+                        : '${n.proteinTarget()!.round()} ${tr('g')}',
                     style: disp(24),
                   ),
                 ),
@@ -389,9 +405,12 @@ class FoodAiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ai = FoodAI.instance;
     ai.key();
-    return ValueListenableBuilder<bool>(
-      valueListenable: ai.hasKeyNotifier,
-      builder: (context, has, _) {
+    // Listens to the store too: the card is const inside Settings, so a
+    // parent rebuild skips it and a model change would not show.
+    return ListenableBuilder(
+      listenable: Listenable.merge([ai.hasKeyNotifier, AppStore.instance]),
+      builder: (context, _) {
+        final has = ai.hasKeyNotifier.value;
         final s = AppStore.instance.settings;
         return Material(
           color: C.card,
@@ -404,26 +423,27 @@ class FoodAiCard extends StatelessWidget {
                   has ? Icons.key : Icons.key_off_outlined,
                   color: has ? null : C.red,
                 ),
-                title: const Text('Claude API key'),
+                title: Text(tr('Claude API key')),
                 subtitle: Text(
                   has
-                      ? 'Saved on this phone (encrypted)'
-                      : 'Needed for calories from photos',
+                      ? tr('Saved on this phone (encrypted)')
+                      : tr('Needed for calories from photos'),
                   style: const TextStyle(color: C.text3),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
                   final ok = await editApiKey(context);
-                  if (ok && context.mounted) toast(context, 'Key works. Saved');
+                  if (ok && context.mounted)
+                    toast(context, tr('Key works. Saved'));
                 },
               ),
               if (has)
                 ListTile(
                   leading: const Icon(Icons.wifi_tethering),
-                  title: const Text('Test the key'),
+                  title: Text(tr('Test the key')),
                   onTap: () async {
                     final err = await ai.testKey();
-                    if (context.mounted) toast(context, err ?? 'Key works');
+                    if (context.mounted) toast(context, err ?? tr('Key works'));
                   },
                 ),
               const Divider(),
@@ -437,7 +457,7 @@ class FoodAiCard extends StatelessWidget {
                   ),
                   title: Text(e.value.$2),
                   subtitle: Text(
-                    e.value.$3,
+                    tr(e.value.$3),
                     style: const TextStyle(color: C.text3),
                   ),
                   onTap: () {
@@ -447,7 +467,7 @@ class FoodAiCard extends StatelessWidget {
                 ),
               ListTile(
                 leading: const Icon(Icons.person_outline),
-                title: const Text('Nutrition profile & goal'),
+                title: Text(tr('Nutrition profile & goal')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => editNutritionProfile(context),
               ),

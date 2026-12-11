@@ -5,6 +5,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'library.dart';
+import '../l10n.dart';
 
 class PlansScreen extends StatelessWidget {
   const PlansScreen({super.key});
@@ -15,15 +16,15 @@ class PlansScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: st,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: const Text('PLANS')),
+        appBar: AppBar(title: Text(tr('PLANS'))),
         floatingActionButton: FloatingActionButton.extended(
           backgroundColor: C.red,
           foregroundColor: Colors.white,
           onPressed: () {
             final p = Plan(
               id: newId('plan'),
-              name: 'New plan',
-              days: [PlanDay(id: newId('day'), name: 'Day A')],
+              name: tr('New plan'),
+              days: [PlanDay(id: newId('day'), name: tr('Day A'))],
             );
             Navigator.push(
               context,
@@ -33,11 +34,14 @@ class PlansScreen extends StatelessWidget {
             );
           },
           icon: const Icon(Icons.add),
-          label: const Text('New plan'),
+          label: Text(tr('New plan')),
         ),
         body: st.plans.isEmpty
-            ? const Center(
-                child: Text('No plans yet', style: TextStyle(color: C.text2)),
+            ? Center(
+                child: Text(
+                  tr('No plans yet'),
+                  style: TextStyle(color: C.text2),
+                ),
               )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
@@ -103,8 +107,8 @@ class _PlanCard extends StatelessWidget {
                         color: C.red,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Text(
-                        'ACTIVE',
+                      child: Text(
+                        tr('ACTIVE'),
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 11,
@@ -115,13 +119,16 @@ class _PlanCard extends StatelessWidget {
                   else
                     TextButton(
                       onPressed: () => st.setActivePlan(plan.id),
-                      child: const Text('Make active'),
+                      child: Text(tr('Make active')),
                     ),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                '${plan.days.length} days / cycle · next: Day ${plan.days.isEmpty ? '–' : Plan.letter(plan.nextDay)}',
+                tr('{0} days / cycle · next: Day {1}', [
+                  plan.days.length,
+                  plan.days.isEmpty ? '–' : Plan.letter(plan.nextDay),
+                ]),
                 style: const TextStyle(color: C.text2),
               ),
               const SizedBox(height: 10),
@@ -146,7 +153,7 @@ class _PlanCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${plan.days[i].items.length} ex',
+                        tr('{0} ex', [plan.days[i].items.length]),
                         style: const TextStyle(color: C.text3),
                       ),
                     ],
@@ -215,7 +222,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
     final r = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Day name'),
+        title: Text(tr('Day name')),
         content: TextField(
           controller: c,
           autofocus: true,
@@ -224,11 +231,11 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -269,9 +276,9 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
         final nav = Navigator.of(context);
         if (await confirm(
           context,
-          'Discard changes?',
-          'Your edits to this plan will be lost.',
-          ok: 'Discard',
+          tr('Discard changes?'),
+          tr('Your edits to this plan will be lost.'),
+          ok: tr('Discard'),
           danger: true,
         )) {
           _dirty = false;
@@ -280,19 +287,19 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.isNew ? 'NEW PLAN' : 'EDIT PLAN'),
+          title: Text(widget.isNew ? 'NEW PLAN' : tr('EDIT PLAN')),
           actions: [
             if (!widget.isNew)
               IconButton(
-                tooltip: 'Delete plan',
+                tooltip: tr('Delete plan'),
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
                   final nav = Navigator.of(context);
                   if (await confirm(
                     context,
-                    'Delete plan?',
-                    'The plan will be removed. Your workout history stays.',
-                    ok: 'Delete',
+                    tr('Delete plan?'),
+                    tr('The plan will be removed. Your workout history stays.'),
+                    ok: tr('Delete'),
                     danger: true,
                   )) {
                     st.deletePlan(p.id);
@@ -306,7 +313,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
               child: FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
                 onPressed: _save,
-                child: const Text('Save'),
+                child: Text(tr('Save')),
               ),
             ),
           ],
@@ -319,13 +326,15 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
               onChanged: (_) => _dirty = true,
               textCapitalization: TextCapitalization.sentences,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              decoration: const InputDecoration(labelText: 'Plan name'),
+              decoration: InputDecoration(labelText: tr('Plan name')),
             ),
             const SizedBox(height: 6),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               child: Text(
-                'Days go in a cycle: A → B → C → A… whenever you train. Add as many days as you like.',
+                tr(
+                  'Days go in a cycle: A → B → C → A… whenever you train. Add as many days as you like.',
+                ),
                 style: TextStyle(color: C.text3, fontSize: 13),
               ),
             ),
@@ -336,12 +345,12 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
                 () => p.days.add(
                   PlanDay(
                     id: newId('day'),
-                    name: 'Day ${Plan.letter(p.days.length)}',
+                    name: tr('Day {0}', [Plan.letter(p.days.length)]),
                   ),
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Add training day'),
+              label: Text(tr('Add training day')),
             ),
           ],
         ),
@@ -411,7 +420,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
                               di + 1,
                               PlanDay(
                                 id: newId('day'),
-                                name: '${c.name} (copy)',
+                                name: tr('{0} (copy)', [c.name]),
                                 items: c.items
                                     .map(
                                       (e) => PlanItem.fromJson({
@@ -426,21 +435,29 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
                         case 'delete':
                           if (await confirm(
                             context,
-                            'Delete ${d.name}?',
-                            'Exercises of this day will be removed from the plan.',
-                            ok: 'Delete',
+                            tr('Delete {0}?', [d.name]),
+                            tr(
+                              'Exercises of this day will be removed from the plan.',
+                            ),
+                            ok: tr('Delete'),
                             danger: true,
                           )) {
                             _touch(() => p.days.removeAt(di));
                           }
                       }
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'rename', child: Text('Rename')),
-                      PopupMenuItem(value: 'up', child: Text('Move up')),
-                      PopupMenuItem(value: 'down', child: Text('Move down')),
-                      PopupMenuItem(value: 'dup', child: Text('Duplicate')),
-                      PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'rename', child: Text(tr('Rename'))),
+                      PopupMenuItem(
+                        value: tr('up'),
+                        child: Text(tr('Move up')),
+                      ),
+                      PopupMenuItem(
+                        value: 'down',
+                        child: Text(tr('Move down')),
+                      ),
+                      PopupMenuItem(value: 'dup', child: Text(tr('Duplicate'))),
+                      PopupMenuItem(value: 'delete', child: Text(tr('Delete'))),
                     ],
                   ),
                 ],
@@ -464,12 +481,15 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
                     contentPadding: const EdgeInsets.only(left: 12, right: 4),
                     leading: ExThumb(ex, size: 44),
                     title: Text(
-                      ex.name,
+                      exName(ex),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
-                      '${it.sets} sets · ${describeResult(ex.kind, it.weight, it.reps, it.seconds)}',
+                      tr('{0} sets · {1}', [
+                        it.sets,
+                        describeResult(ex.kind, it.weight, it.reps, it.seconds),
+                      ]),
                       style: const TextStyle(color: C.text3),
                     ),
                     onTap: () => _editItem(d, it),
@@ -489,7 +509,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
               child: TextButton.icon(
                 onPressed: () => _addExercises(d),
                 icon: const Icon(Icons.add),
-                label: const Text('Add exercises'),
+                label: Text(tr('Add exercises')),
               ),
             ),
           ],
@@ -528,12 +548,14 @@ class _ItemEditorState extends State<_ItemEditor> {
               children: [
                 ExThumb(ex, size: 56),
                 const SizedBox(width: 14),
-                Expanded(child: Text(ex.name.toUpperCase(), style: disp(28))),
+                Expanded(
+                  child: Text(exName(ex).toUpperCase(), style: disp(28)),
+                ),
               ],
             ),
             const SizedBox(height: 16),
             _row(
-              'Sets (incl. warm-up)',
+              tr('Sets (incl. warm-up)'),
               '${it.sets}',
               () => setState(() => it.sets = (it.sets - 1).clamp(1, 20)),
               () => setState(() => it.sets = (it.sets + 1).clamp(1, 20)),
@@ -541,8 +563,8 @@ class _ItemEditorState extends State<_ItemEditor> {
             if (ex.kind != ExKind.time) ...[
               _row(
                 ex.kind == ExKind.bodyweight
-                    ? 'Extra weight (kg)'
-                    : 'Starting weight (kg)',
+                    ? tr('Extra weight (kg)')
+                    : tr('Starting weight (kg)'),
                 it.weight == null ? '–' : fmtKg(it.weight),
                 () => setState(
                   () => it.weight = ((it.weight ?? 0) - 2.5).clamp(0, 9999),
@@ -551,15 +573,15 @@ class _ItemEditorState extends State<_ItemEditor> {
                 onTapValue: () async {
                   final v = await askNumber(
                     context,
-                    title: 'Weight',
+                    title: tr('Weight'),
                     initial: it.weight,
-                    unit: 'kg',
+                    unit: tr('kg'),
                   );
                   if (v != null) setState(() => it.weight = v);
                 },
               ),
               _row(
-                'Reps',
+                tr('Reps'),
                 '${it.reps ?? '–'}',
                 () => setState(
                   () => it.reps = ((it.reps ?? 10) - 1).clamp(1, 999),
@@ -568,7 +590,7 @@ class _ItemEditorState extends State<_ItemEditor> {
               ),
             ] else
               _row(
-                'Seconds',
+                tr('Seconds'),
                 '${it.seconds ?? 60}',
                 () => setState(
                   () => it.seconds = ((it.seconds ?? 60) - 5).clamp(5, 3600),
@@ -576,8 +598,10 @@ class _ItemEditorState extends State<_ItemEditor> {
                 () => setState(() => it.seconds = (it.seconds ?? 60) + 5),
               ),
             const SizedBox(height: 6),
-            const Text(
-              'Starting values are only used until you log this exercise for the first time.',
+            Text(
+              tr(
+                'Starting values are only used until you log this exercise for the first time.',
+              ),
               style: TextStyle(color: C.text3, fontSize: 12),
             ),
             const SizedBox(height: 16),
@@ -587,7 +611,7 @@ class _ItemEditorState extends State<_ItemEditor> {
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.pop(context, 'swap'),
                     icon: const Icon(Icons.swap_horiz),
-                    label: const Text('Replace'),
+                    label: Text(tr('Replace')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -596,7 +620,7 @@ class _ItemEditorState extends State<_ItemEditor> {
                     style: OutlinedButton.styleFrom(foregroundColor: C.redHi),
                     onPressed: () => Navigator.pop(context, 'delete'),
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('Remove'),
+                    label: Text(tr('Remove')),
                   ),
                 ),
               ],
@@ -604,7 +628,7 @@ class _ItemEditorState extends State<_ItemEditor> {
             const SizedBox(height: 10),
             FilledButton(
               onPressed: () => Navigator.pop(context, 'ok'),
-              child: const Text('Done'),
+              child: Text(tr('Done')),
             ),
           ],
         ),

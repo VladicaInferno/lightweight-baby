@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models.dart';
 import 'theme.dart';
+import 'l10n.dart';
 
 class TrendPoint {
   final DateTime date;
@@ -20,7 +21,7 @@ class TrendChart extends StatelessWidget {
   final List<TrendPoint>? trend;
   final String unit;
   final double height;
-  const TrendChart({
+  TrendChart({
     super.key,
     required this.raw,
     this.trend,
@@ -36,8 +37,8 @@ class TrendChart extends StatelessWidget {
     if (raw.isEmpty) {
       return SizedBox(
         height: height,
-        child: const Center(
-          child: Text('No data yet', style: TextStyle(color: C.text3)),
+        child: Center(
+          child: Text(tr('No data yet'), style: TextStyle(color: C.text3)),
         ),
       );
     }
@@ -126,7 +127,7 @@ class TrendChart extends StatelessWidget {
                 );
                 final isTrend = hasTrend && s.barIndex == 1;
                 return LineTooltipItem(
-                  '${isTrend ? 'avg ' : ''}${fmtKg(double.parse(s.y.toStringAsFixed(1)))} $unit\n',
+                  '${isTrend ? '${tr('avg')} ' : ''}${fmtKg(double.parse(s.y.toStringAsFixed(1)))} ${tr(unit)}\n',
                   TextStyle(
                     color: isTrend ? C.red : C.text,
                     fontWeight: FontWeight.w700,

@@ -368,6 +368,7 @@ class AppSettings {
   int goalRateG; // planned change, grams per week (always positive)
   int kcalTarget; // 0 = automatic
   String aiModel; // haiku | sonnet
+  String language; // en | uk
 
   AppSettings({
     this.activePlanId,
@@ -385,6 +386,7 @@ class AppSettings {
     this.goalRateG = 400,
     this.kcalTarget = 0,
     this.aiModel = 'haiku',
+    this.language = 'en',
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -403,6 +405,7 @@ class AppSettings {
     goalRateG: _i(j['goalRateG']) ?? 400,
     kcalTarget: _i(j['kcalTarget']) ?? 0,
     aiModel: j['aiModel'] ?? 'haiku',
+    language: j['language'] == 'uk' ? 'uk' : 'en',
   );
 
   Map<String, dynamic> toJson() => {
@@ -421,6 +424,7 @@ class AppSettings {
     'goalRateG': goalRateG,
     'kcalTarget': kcalTarget,
     'aiModel': aiModel,
+    'language': language,
   };
 }
 

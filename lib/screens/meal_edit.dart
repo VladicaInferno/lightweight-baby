@@ -11,6 +11,7 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../l10n.dart';
 
 enum MealInput { camera, gallery, text, manual }
 
@@ -36,7 +37,8 @@ Future<void> addMeal(
       if (x == null) return;
       jpeg = await x.readAsBytes();
     } catch (e) {
-      if (context.mounted) toast(context, 'Could not open the camera: $e');
+      if (context.mounted)
+        toast(context, tr('Could not open the camera: {0}', [e]));
       return;
     }
   }
@@ -158,7 +160,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
   Future<void> _estimate() async {
     _read();
     if (!_hasPhoto && m.note.isEmpty) {
-      setState(() => _error = 'Describe what you ate first.');
+      setState(() => _error = tr('Describe what you ate first.'));
       return;
     }
     setState(() {
@@ -177,7 +179,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
         setState(() {
           _busy = false;
           _error = e.notes.isEmpty
-              ? 'Claude sees no food here. Try another photo.'
+              ? tr('Claude sees no food here. Try another photo.')
               : e.notes;
         });
         return;
@@ -244,7 +246,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
   Future<void> _save() async {
     _read();
     if (m.kcal <= 0 && m.name.isEmpty) {
-      toast(context, 'Enter at least the calories');
+      toast(context, tr('Enter at least the calories'));
       return;
     }
     final st = AppStore.instance;
@@ -256,7 +258,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
         m.photo = name;
         m.photoDrive = null;
       } catch (e) {
-        if (mounted) toast(context, 'Could not save the photo: $e');
+        if (mounted) toast(context, tr('Could not save the photo: {0}', [e]));
       }
     }
     st.upsertMeal(m);
@@ -266,9 +268,11 @@ class _MealEditScreenState extends State<MealEditScreen> {
   Future<void> _delete() async {
     final go = await confirm(
       context,
-      'Delete this meal?',
-      'It is removed from the log. A photo already in Google Drive stays there.',
-      ok: 'Delete',
+      tr('Delete this meal?'),
+      tr(
+        'It is removed from the log. A photo already in Google Drive stays there.',
+      ),
+      ok: tr('Delete'),
       danger: true,
     );
     if (!go) return;
@@ -281,7 +285,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
     final textOnly = !_hasPhoto;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isNew ? 'NEW MEAL' : 'MEAL'),
+        title: Text(widget.isNew ? 'NEW MEAL' : tr('MEAL')),
         actions: [
           if (!widget.isNew)
             IconButton(
@@ -311,11 +315,11 @@ class _MealEditScreenState extends State<MealEditScreen> {
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               labelText: textOnly
-                  ? 'What did you eat?'
-                  : 'Note for Claude (optional)',
+                  ? tr('What did you eat?')
+                  : tr('Note for Claude (optional)'),
               hintText: textOnly
-                  ? 'e.g. buckwheat 200 g, 2 eggs, chicken breast 150 g'
-                  : 'e.g. rice ~250 g, cooked in 1 tbsp oil',
+                  ? tr('e.g. buckwheat 200 g, 2 eggs, chicken breast 150 g')
+                  : tr('e.g. rice ~250 g, cooked in 1 tbsp oil'),
             ),
           ),
           const SizedBox(height: 8),
@@ -331,10 +335,10 @@ class _MealEditScreenState extends State<MealEditScreen> {
                   : const Icon(Icons.auto_awesome),
               label: Text(
                 _busy
-                    ? 'Claude is estimating…'
+                    ? tr('Claude is estimating…')
                     : (m.model == null
-                          ? 'Estimate with Claude'
-                          : 'Re-estimate'),
+                          ? tr('Estimate with Claude')
+                          : tr('Re-estimate')),
               ),
             ),
           if (_error != null) ...[
@@ -352,7 +356,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
             const SizedBox(height: 12),
             _AiInfo(meal: m),
           ],
-          const SectionTitle('Meal'),
+          SectionTitle(tr('Meal')),
           Wrap(
             spacing: 8,
             children: [
@@ -376,25 +380,25 @@ class _MealEditScreenState extends State<MealEditScreen> {
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Dish'),
+            decoration: InputDecoration(labelText: tr('Dish')),
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(flex: 4, child: _num(_kcal, 'kcal', decimal: false)),
+              Expanded(flex: 4, child: _num(_kcal, tr('kcal'), decimal: false)),
               const SizedBox(width: 8),
-              Expanded(flex: 3, child: _num(_p, 'Protein g')),
+              Expanded(flex: 3, child: _num(_p, tr('Protein g'))),
               const SizedBox(width: 8),
-              Expanded(flex: 3, child: _num(_f, 'Fat g')),
+              Expanded(flex: 3, child: _num(_f, tr('Fat g'))),
               const SizedBox(width: 8),
-              Expanded(flex: 3, child: _num(_c, 'Carbs g')),
+              Expanded(flex: 3, child: _num(_c, tr('Carbs g'))),
             ],
           ),
           const SizedBox(height: 10),
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(4, 4, 4, 6),
             child: Text(
-              'Ate more or less? Scale the portion:',
+              tr('Ate more or less? Scale the portion:'),
               style: TextStyle(color: C.text3, fontSize: 12),
             ),
           ),
@@ -423,7 +427,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
             ],
           ),
           if (m.items.isNotEmpty) ...[
-            const SectionTitle('What Claude sees'),
+            SectionTitle(tr('What Claude sees')),
             Material(
               color: C.card,
               borderRadius: BorderRadius.circular(18),
@@ -435,7 +439,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
                       dense: true,
                       title: Text(it.name),
                       subtitle: Text(
-                        '${it.grams.round()} g · P ${it.protein.toStringAsFixed(1)} · F ${it.fat.toStringAsFixed(1)} · C ${it.carbs.toStringAsFixed(1)}',
+                        '${it.grams.round()} ${tr('g')} · ${tr('P {0} · F {1} · C {2}', [it.protein.toStringAsFixed(1), it.fat.toStringAsFixed(1), it.carbs.toStringAsFixed(1)])}',
                         style: const TextStyle(color: C.text3),
                       ),
                       trailing: Text('${it.kcal.round()}', style: disp(22)),
@@ -451,7 +455,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
             onPressed: _busy ? null : _save,
-            child: const Text('SAVE'),
+            child: Text(tr('SAVE')),
           ),
         ),
       ),
@@ -505,13 +509,13 @@ class _AiInfo extends StatelessWidget {
               const Icon(Icons.auto_awesome, size: 16, color: C.text2),
               const SizedBox(width: 6),
               Text(
-                'Claude estimate',
+                tr('Claude estimate'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               if (conf.isNotEmpty)
                 Text(
-                  '${conf.toUpperCase()} CONFIDENCE',
+                  tr('{0} CONFIDENCE', [tr(conf).toUpperCase()]),
                   style: TextStyle(
                     color: color,
                     fontSize: 11,

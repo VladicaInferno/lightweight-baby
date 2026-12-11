@@ -5,6 +5,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'exercise_detail.dart';
+import '../l10n.dart';
 
 class LibraryScreen extends StatefulWidget {
   final bool pickMode;
@@ -25,20 +26,23 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final q = _q.toLowerCase().trim();
     return st.exercises.where((e) {
       if (_muscle != null && e.muscle != _muscle) return false;
-      if (q.isNotEmpty && !e.name.toLowerCase().contains(q)) return false;
+      if (q.isNotEmpty &&
+          !e.name.toLowerCase().contains(q) &&
+          !exName(e).toLowerCase().contains(q))
+        return false;
       return true;
     }).toList();
   }
 
   Future<void> _newExercise() async {
     final name = TextEditingController(text: _q);
-    var muscle = _muscle ?? 'Chest';
+    var muscle = _muscle ?? tr('Chest');
     var kind = ExKind.weight;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: const Text('New exercise'),
+          title: Text(tr('New exercise')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -47,25 +51,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   controller: name,
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(labelText: tr('Name')),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: muscle,
                   dropdownColor: C.cardHi,
-                  decoration: const InputDecoration(labelText: 'Muscle group'),
+                  decoration: InputDecoration(labelText: tr('Muscle group')),
                   items: [
                     for (final m in muscleGroups)
-                      DropdownMenuItem(value: m, child: Text(m)),
+                      DropdownMenuItem(value: m, child: Text(tr(m))),
                   ],
                   onChanged: (v) => set(() => muscle = v ?? muscle),
                 ),
                 const SizedBox(height: 12),
                 SegmentedButton<ExKind>(
-                  segments: const [
-                    ButtonSegment(value: ExKind.weight, label: Text('Weight')),
-                    ButtonSegment(value: ExKind.bodyweight, label: Text('BW')),
-                    ButtonSegment(value: ExKind.time, label: Text('Time')),
+                  segments: [
+                    ButtonSegment(
+                      value: ExKind.weight,
+                      label: Text(tr('Weight')),
+                    ),
+                    ButtonSegment(
+                      value: ExKind.bodyweight,
+                      label: Text(tr('BW')),
+                    ),
+                    ButtonSegment(value: ExKind.time, label: Text(tr('Time'))),
                   ],
                   selected: {kind},
                   onSelectionChanged: (s) => set(() => kind = s.first),
@@ -76,11 +86,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Create'),
+              child: Text(tr('Create')),
             ),
           ],
         ),
@@ -108,10 +118,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         .toList();
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.pickMode ? 'ADD EXERCISES' : 'EXERCISES'),
+        title: Text(widget.pickMode ? tr('ADD EXERCISES') : tr('EXERCISES')),
         actions: [
           IconButton(
-            tooltip: 'New exercise',
+            tooltip: tr('New exercise'),
             onPressed: _newExercise,
             icon: const Icon(Icons.add),
           ),
@@ -124,7 +134,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               foregroundColor: Colors.white,
               onPressed: () => Navigator.pop(context, _picked),
               icon: const Icon(Icons.check),
-              label: Text('Add ${_picked.length}'),
+              label: Text(tr('Add {0}', [_picked.length])),
             )
           : null,
       body: Column(
@@ -133,8 +143,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: TextField(
               onChanged: (v) => setState(() => _q = v),
-              decoration: const InputDecoration(
-                hintText: 'Search exercises',
+              decoration: InputDecoration(
+                hintText: tr('Search exercises'),
                 prefixIcon: Icon(Icons.search, color: C.text3),
                 isDense: true,
               ),
@@ -147,12 +157,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 _chip(
-                  'All',
+                  tr('All'),
                   _muscle == null,
                   () => setState(() => _muscle = null),
                 ),
                 for (final m in groups)
-                  _chip(m, _muscle == m, () => setState(() => _muscle = m)),
+                  _chip(tr(m), _muscle == m, () => setState(() => _muscle = m)),
               ],
             ),
           ),
@@ -163,7 +173,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       onPressed: _newExercise,
                       icon: const Icon(Icons.add),
                       label: Text(
-                        _q.isEmpty ? 'Create exercise' : 'Create "$_q"',
+                        _q.isEmpty
+                            ? tr('Create exercise')
+                            : tr('Create "{0}"', [_q]),
                       ),
                     ),
                   )
@@ -175,13 +187,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       final picked = _picked.contains(ex.id);
                       return ListTile(
                         leading: ExThumb(ex, size: 48),
-                        title: Text(ex.name),
+                        title: Text(exName(ex)),
                         subtitle: Text(
-                          '${ex.muscle}${ex.kind == ExKind.bodyweight
-                              ? ' · bodyweight'
+                          '${tr(ex.muscle)}${ex.kind == ExKind.bodyweight
+                              ? tr(' · bodyweight')
                               : ex.kind == ExKind.time
-                              ? ' · timed'
-                              : ''}${ex.custom ? ' · custom' : ''}',
+                              ? tr(' · timed')
+                              : ''}${ex.custom ? tr(' · custom') : ''}',
                           style: const TextStyle(color: C.text3),
                         ),
                         trailing: widget.pickMode
