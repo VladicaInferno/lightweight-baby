@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
+import '../onboarding/hints.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -63,6 +64,14 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               sliver: SliverList.list(
                 children: [
+                  HintCard(
+                    id: Hints.train,
+                    icon: Icons.play_circle_outline,
+                    title: tr('Train'),
+                    text: tr(
+                      'Tap START WORKOUT to begin the next day of your plan. Days go in order A → B → C and repeat. The list icon at the top opens your plans.',
+                    ),
+                  ),
                   if (active != null) _ResumeCard(active),
                   if (plan == null)
                     _EmptyPlan()

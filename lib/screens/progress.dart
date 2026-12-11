@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
+import '../onboarding/hints.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -82,6 +83,14 @@ class _ExercisesTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       children: [
+        HintCard(
+          id: Hints.progress,
+          icon: Icons.insights_outlined,
+          title: tr('Progress'),
+          text: tr(
+            'Each exercise shows your best working weight and its trend. Tap one for the full chart and history. The Workouts tab lists every session.',
+          ),
+        ),
         for (final id in ids) _ExerciseProgressTile(id),
         if (planIds.isNotEmpty) ...[
           SectionTitle(tr('Not logged yet')),
