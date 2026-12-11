@@ -367,11 +367,17 @@ class _LastWorkoutCard extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: _mini(
-                  'Volume',
-                  (s.volume / 1000).toStringAsFixed(1),
-                  't',
-                ),
+                child: s.fromWatch
+                    ? _mini(
+                        'Avg HR',
+                        s.avgHr == null ? '–' : '${s.avgHr}',
+                        'bpm',
+                      )
+                    : _mini(
+                        'Volume',
+                        (s.volume / 1000).toStringAsFixed(1),
+                        't',
+                      ),
               ),
             ],
           ),

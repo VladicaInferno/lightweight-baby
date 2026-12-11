@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'exercise_detail.dart';
 import 'library.dart';
+import 'watch.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key});
@@ -272,10 +273,13 @@ class _WorkoutsTab extends StatelessWidget {
                             const SizedBox(height: 3),
                             Text(
                               [
-                                '${s.entries.where((e) => !e.skipped).length} exercises',
+                                s.fromWatch
+                                    ? 'Watch workout'
+                                    : '${s.entries.where((e) => !e.skipped).length} exercises',
                                 if (s.durationMin != null)
                                   '${s.durationMin} min',
                                 if (s.calories != null) '${s.calories} kcal',
+                                if (s.avgHr != null) '♥ ${s.avgHr}',
                               ].join(' · '),
                               style: const TextStyle(
                                 color: C.text3,
@@ -285,6 +289,11 @@ class _WorkoutsTab extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (s.watchId != null)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: Icon(Icons.watch, color: C.text3, size: 18),
+                        ),
                       const Icon(Icons.chevron_right, color: C.text3),
                     ],
                   ),
@@ -300,6 +309,31 @@ class _WorkoutsTab extends StatelessWidget {
 class SessionDetailScreen extends StatelessWidget {
   final String sessionId;
   const SessionDetailScreen({super.key, required this.sessionId});
+
+  Widget _edit(
+    BuildContext context,
+    Session s,
+    String label,
+    String unit,
+    int? value,
+    void Function(int?) set,
+  ) => InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () async {
+      final v = await askNumber(
+        context,
+        title: label,
+        initial: value?.toDouble(),
+        unit: unit,
+        decimal: false,
+      );
+      if (v != null) {
+        set(v <= 0 ? null : v.round());
+        AppStore.instance.updateSession(s);
+      }
+    },
+    child: StatTile('$label ✎', value?.toString() ?? '–', unit: unit),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -343,52 +377,67 @@ class SessionDetailScreen extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: InkWell(
-                      onTap: () async {
-                        final v = await askNumber(
-                          context,
-                          title: 'Duration',
-                          initial: s.durationMin?.toDouble(),
-                          unit: 'min',
-                          decimal: false,
-                        );
-                        if (v != null) {
-                          s.durationMin = v.round();
-                          st.updateSession(s);
-                        }
-                      },
-                      child: StatTile(
-                        'Duration ✎',
-                        s.durationMin?.toString() ?? '–',
-                        unit: 'min',
-                      ),
+                    child: _edit(
+                      context,
+                      s,
+                      'Duration',
+                      'min',
+                      s.durationMin,
+                      (v) => s.durationMin = v,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: InkWell(
-                      onTap: () async {
-                        final v = await askNumber(
-                          context,
-                          title: 'Calories',
-                          initial: s.calories?.toDouble(),
-                          unit: 'kcal',
-                          decimal: false,
-                        );
-                        if (v != null) {
-                          s.calories = v.round();
-                          st.updateSession(s);
-                        }
-                      },
-                      child: StatTile(
-                        'Calories ✎',
-                        s.calories?.toString() ?? '–',
-                        unit: 'kcal',
-                      ),
+                    child: _edit(
+                      context,
+                      s,
+                      'Active',
+                      'kcal',
+                      s.calories,
+                      (v) => s.calories = v,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _edit(
+                      context,
+                      s,
+                      'Total',
+                      'kcal',
+                      s.totalKcal,
+                      (v) => s.totalKcal = v,
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _edit(
+                      context,
+                      s,
+                      'Avg HR',
+                      'bpm',
+                      s.avgHr,
+                      (v) => s.avgHr = v,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _edit(
+                      context,
+                      s,
+                      'Max HR',
+                      'bpm',
+                      s.maxHr,
+                      (v) => s.maxHr = v,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              WatchLinkTile(session: s),
               const SectionTitle('Exercises'),
               for (final e in s.entries)
                 ListTile(

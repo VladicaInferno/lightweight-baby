@@ -32,6 +32,9 @@ class AnalysisExport {
         'skipped',
         'session_duration_min',
         'session_calories',
+        'session_total_kcal',
+        'session_avg_hr',
+        'session_max_hr',
       ],
     ];
     for (final s in st.sessions) {
@@ -58,6 +61,9 @@ class AnalysisExport {
           e.skipped ? 1 : 0,
           s.durationMin,
           s.calories,
+          s.totalKcal,
+          s.avgHr,
+          s.maxHr,
         ]);
       }
     }
@@ -79,6 +85,11 @@ class AnalysisExport {
         'duration_min',
         'calories',
         'session_id',
+        'total_kcal',
+        'avg_hr',
+        'max_hr',
+        'source',
+        'watch_app',
       ],
     ];
     for (final s in st.sessions) {
@@ -104,6 +115,11 @@ class AnalysisExport {
         s.durationMin,
         s.calories,
         s.id,
+        s.totalKcal,
+        s.avgHr,
+        s.maxHr,
+        s.fromWatch ? 'watch_only' : (s.watchId != null ? 'app+watch' : 'app'),
+        s.watchSource,
       ]);
     }
     return _csv(rows);
@@ -146,10 +162,17 @@ Units: kilograms, minutes, kcal. Dates are the phone's local dates.
   `bodyweight` = weight_kg is extra load and may be empty, `time` = hold in
   seconds), weight_kg, reps, seconds, est_1rm_kg (Epley: w × (1 + reps/30)),
   volume_kg (weight × reps), skipped (1 = exercise skipped that day),
-  session_duration_min and session_calories (entered by the user from a
-  smartwatch, may be empty).
+  session_duration_min, session_calories (active kcal), session_total_kcal,
+  session_avg_hr, session_max_hr (bpm) – from the smartwatch, may be empty.
 - `sessions.csv` – one row per finished workout: date, start, end, plan, day,
-  exercises_done, exercises_skipped, total_volume_kg, duration_min, calories.
+  exercises_done, exercises_skipped, total_volume_kg, duration_min,
+  calories (active kcal), session_id, total_kcal (active + resting),
+  avg_hr, max_hr (bpm), source, watch_app.
+  Watch data comes from Android Health Connect (e.g. Mi Fitness / Xiaomi
+  watch "Strength" workouts), matched to the app workout by time overlap,
+  or typed in by hand. source: `app` = logged in the app only,
+  `app+watch` = logged in the app and linked to a watch workout,
+  `watch_only` = a watch workout imported without sets (exercises_done = 0).
 - `body_weight.csv` – morning body weight: date, weight_kg, avg_7d_kg
   (average of the entries in the last 7 days).
 - `lightweight_baby_backup.csv` – full backup of everything (plans, settings,

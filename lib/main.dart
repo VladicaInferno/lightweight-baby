@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'cloud/drive_backup.dart';
+import 'health/health_sync.dart';
 import 'notifications.dart';
 import 'screens/body_weight.dart';
 import 'screens/home.dart';
@@ -76,6 +77,9 @@ class _SplashGateState extends State<SplashGate> {
         });
     DriveBackup.instance.start().catchError((Object e) {
       debugPrint('Drive backup start failed: $e');
+    });
+    HealthSync.instance.start().catchError((Object e) {
+      debugPrint('Health Connect start failed: $e');
     });
     if (mounted) setState(() => _introDone = true);
   }

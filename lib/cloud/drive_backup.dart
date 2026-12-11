@@ -129,8 +129,7 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
   void _maybeDaily() {
     if (!connected || !auto) return;
     final last = lastBackup;
-    final stale =
-        last == null || DateTime.now().difference(last).inHours >= 23;
+    final stale = last == null || DateTime.now().difference(last).inHours >= 23;
     if (stale || dirty) {
       _debounce?.cancel();
       _debounce = Timer(const Duration(seconds: 5), () => backup());
@@ -346,7 +345,8 @@ class DriveApi {
     }
   }
 
-  static String _q(String s) => s.replaceAll(r'\', r'\\').replaceAll("'", r"\'");
+  static String _q(String s) =>
+      s.replaceAll(r'\', r'\\').replaceAll("'", r"\'");
 
   Future<String?> _find(String name, String? parent, {String? mime}) async {
     final q = StringBuffer("name = '${_q(name)}' and trashed = false");
@@ -417,10 +417,7 @@ class DriveApi {
     ];
     final r = await _c.post(
       Uri.parse('${DriveBackup._upload}/files?uploadType=multipart&fields=id'),
-      headers: {
-        ..._h,
-        'Content-Type': 'multipart/related; boundary=$boundary',
-      },
+      headers: {..._h, 'Content-Type': 'multipart/related; boundary=$boundary'},
       body: body,
     );
     _check(r, 'Upload $name');

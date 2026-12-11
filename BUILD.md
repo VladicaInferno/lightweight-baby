@@ -33,3 +33,13 @@ lives in the code (Android authorizes by package + certificate). Publish the con
 screen ("In production"), otherwise Google expires the grant every 7 days.
 
 The keystore and android/key.properties are git-ignored; they are kept outside the repo.
+
+## Health Connect (v1.2+)
+Read-only Health Connect access via the `health` package (minSdk 26, MainActivity is a
+FlutterFragmentActivity). lib/health/health_sync.dart reads exercise sessions plus active /
+total calories and heart rate in each session's time (records of the same app as the session),
+lib/health/watch_match.dart links them to app workouts by time overlap (>= 10 min or 30 % of the
+shorter one). Linked workouts are refreshed on later syncs (only empty fields are filled, so hand
+edits stay). Unlinked watch workouts can be imported (fromWatch = true, no sets) or linked by
+hand in Settings → Smartwatch → Watch workouts. Sync runs on start, on resume (> 2 min since the
+last one), every 5 min while a recent workout is not complete, and 30 s after saving a workout.
