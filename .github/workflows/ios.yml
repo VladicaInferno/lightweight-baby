@@ -6,8 +6,10 @@ name: iOS build (unsigned .ipa for AltStore / SideStore)
 #
 # * every push to a claude/** branch or main that touches the app: build only,
 #   the .ipa is kept as a workflow artifact for 14 days;
-# * a tag like v1.3.1: build + GitHub Release with the .ipa and an AltStore
-#   source file (altstore-source.json) for automatic updates.
+# * Release: Actions → this workflow → Run workflow → pick the branch and type
+#   a tag like v1.3.1 (or publish a GitHub Release / push a v* tag): build +
+#   GitHub Release with the .ipa and an AltStore source file
+#   (altstore-source.json) for automatic updates.
 #
 # Optional repository variable IOS_GOOGLE_CLIENT_ID (Settings → Secrets and
 # variables → Actions → Variables): the iOS OAuth client id from Google Cloud,
@@ -24,7 +26,18 @@ on:
       - 'assets/**'
       - 'pubspec.*'
       - '.github/workflows/ios.yml'
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to publish, e.g. v1.3.1 (empty = build only)'
+        required: false
+        default: ''
+
+concurrency:
+  group: ios-${{ github.ref }}-${{ github.event.inputs.release_tag }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -92,19 +105,26 @@ jobs:
           retention-days: 14
 
       - name: GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ steps.pkg.outputs.name }}
           VERSION: ${{ steps.pkg.outputs.version }}
           SIZE: ${{ steps.pkg.outputs.size }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
         run: |
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
           ICON="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${TAG}/assets/brand/icon.png"
           python3 tools/altstore_source.py "$VERSION" "$URL" "$SIZE" "$ICON" > altstore-source.json
           cat altstore-source.json
-          gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Lightweight Baby $VERSION" \
-              --notes "$(sed "s#{TAG}#$TAG#g" docs/ios/RELEASE_NOTES.md)"
+          NOTES="$(sed "s#{TAG}#$TAG#g" docs/ios/RELEASE_NOTES.md)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # keep notes written by hand, add the iOS ones if empty
+            if [ -z "$(gh release view "$TAG" --json body -q .body)" ]; then
+              gh release edit "$TAG" --notes "$NOTES"
+            fi
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Lightweight Baby $VERSION" --notes "$NOTES"
+          fi
           gh release upload "$TAG" "$NAME" altstore-source.json --clobber
