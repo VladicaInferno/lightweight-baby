@@ -8,6 +8,7 @@ import '../notifications.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../l10n.dart';
 
 /// Dialog to log (or edit) a weigh-in.
 Future<void> logBodyWeight(
@@ -41,7 +42,7 @@ Future<void> logBodyWeight(
         }
 
         return AlertDialog(
-          title: const Text('Body weight'),
+          title: Text(tr('Body weight')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -56,7 +57,7 @@ Future<void> logBodyWeight(
                 ],
                 textAlign: TextAlign.center,
                 style: disp(56),
-                decoration: const InputDecoration(suffixText: 'kg'),
+                decoration: InputDecoration(suffixText: tr('kg')),
                 onSubmitted: (_) => save(),
               ),
               const SizedBox(height: 10),
@@ -92,7 +93,7 @@ Future<void> logBodyWeight(
                 icon: const Icon(Icons.event),
                 label: Text(
                   dateOnly(DateTime.now()) == date
-                      ? 'Today'
+                      ? tr('Today')
                       : DateFormat('EEE, d MMM yyyy').format(date),
                 ),
               ),
@@ -105,13 +106,13 @@ Future<void> logBodyWeight(
                   st.deleteBodyWeight(edit.date);
                   Navigator.pop(ctx);
                 },
-                child: const Text('Delete'),
+                child: Text(tr('Delete')),
               ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: C.text2)),
+              child: Text(tr('Cancel'), style: TextStyle(color: C.text2)),
             ),
-            FilledButton(onPressed: save, child: const Text('Save')),
+            FilledButton(onPressed: save, child: Text(tr('Save'))),
           ],
         );
       },
@@ -167,13 +168,13 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
     final today = st.todayWeight;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('BODY WEIGHT')),
+      appBar: AppBar(title: Text(tr('BODY WEIGHT'))),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: C.red,
         foregroundColor: Colors.white,
         onPressed: () => logBodyWeight(context),
         icon: const Icon(Icons.add),
-        label: Text(today == null ? 'Log today' : 'Log weight'),
+        label: Text(today == null ? 'Log today' : tr('Log weight')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
@@ -195,7 +196,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        today != null ? 'TODAY' : 'LATEST',
+                        today != null ? 'TODAY' : tr('LATEST'),
                         style: const TextStyle(
                           color: C.text2,
                           fontSize: 12,
@@ -213,7 +214,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
                             style: disp(72, spacing: 0),
                           ),
                           const SizedBox(width: 6),
-                          Text('kg', style: disp(26, color: C.text2)),
+                          Text(tr('kg'), style: disp(26, color: C.text2)),
                         ],
                       ),
                       if (cur != null)
@@ -234,8 +235,8 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
                       color: C.redDim,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
-                      'Not logged\ntoday',
+                    child: Text(
+                      tr('Not logged\ntoday'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: C.redHi,
@@ -252,32 +253,32 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
             children: [
               Expanded(
                 child: StatTile(
-                  '7-day avg',
+                  tr('7-day avg'),
                   avg7 == null ? '–' : avg7.toStringAsFixed(1),
-                  unit: 'kg',
+                  unit: tr('kg'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: StatTile(
-                  '30-day change',
+                  tr('30-day change'),
                   change30 == null
                       ? '–'
                       : '${change30 >= 0 ? '+' : '−'}${change30.abs().toStringAsFixed(1)}',
-                  unit: 'kg',
+                  unit: tr('kg'),
                 ),
               ),
             ],
           ),
-          const SectionTitle('Trend'),
+          SectionTitle(tr('Trend')),
           SegmentedButton<_Range>(
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: _Range.m1, label: Text('1M')),
-              ButtonSegment(value: _Range.m3, label: Text('3M')),
-              ButtonSegment(value: _Range.m6, label: Text('6M')),
-              ButtonSegment(value: _Range.y1, label: Text('1Y')),
-              ButtonSegment(value: _Range.all, label: Text('All')),
+            segments: [
+              ButtonSegment(value: _Range.m1, label: Text(tr('1M'))),
+              ButtonSegment(value: _Range.m3, label: Text(tr('3M'))),
+              ButtonSegment(value: _Range.m6, label: Text(tr('6M'))),
+              ButtonSegment(value: _Range.y1, label: Text(tr('1Y'))),
+              ButtonSegment(value: _Range.all, label: Text(tr('All'))),
             ],
             selected: {_r},
             onSelectionChanged: (s) => setState(() => _r = s.first),
@@ -293,12 +294,12 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
               children: [
                 TrendChart(raw: raw, trend: avg, height: 240),
                 const SizedBox(height: 6),
-                const Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _Legend(color: Color(0xFF8A8A8A), text: 'Daily'),
+                    _Legend(color: Color(0xFF8A8A8A), text: tr('Daily')),
                     SizedBox(width: 18),
-                    _Legend(color: C.red, text: '7-day average'),
+                    _Legend(color: C.red, text: tr('7-day average')),
                   ],
                 ),
               ],
@@ -308,11 +309,15 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(child: StatTile('Min', fmtKg(minV), unit: 'kg')),
+                Expanded(
+                  child: StatTile(tr('Min'), fmtKg(minV), unit: tr('kg')),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: StatTile('Max', fmtKg(maxV), unit: 'kg')),
+                Expanded(
+                  child: StatTile(tr('Max'), fmtKg(maxV), unit: tr('kg')),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: StatTile('Entries', '${raw.length}')),
+                Expanded(child: StatTile(tr('Entries'), '${raw.length}')),
               ],
             ),
           ],
@@ -329,9 +334,9 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
                   Icons.notifications_active_outlined,
                   color: C.red,
                 ),
-                title: const Text('Daily weigh-in reminder'),
-                subtitle: const Text(
-                  'Get a push every morning',
+                title: Text(tr('Daily weigh-in reminder')),
+                subtitle: Text(
+                  tr('Get a push every morning'),
                   style: TextStyle(color: C.text3),
                 ),
                 trailing: const Icon(Icons.chevron_right),
@@ -340,11 +345,11 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
             ),
           ],
           if (st.bodyWeights.isNotEmpty) ...[
-            const SectionTitle('Log'),
+            SectionTitle(tr('Log')),
             for (final e in st.bodyWeights.reversed.take(60))
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text('${fmtKg(e.kg)} kg', style: disp(22)),
+                title: Text('${fmtKg(e.kg)} ${tr('kg')}', style: disp(22)),
                 subtitle: Text(
                   DateFormat('EEEE, d MMM yyyy').format(e.date),
                   style: const TextStyle(color: C.text3),
@@ -386,7 +391,7 @@ Future<void> setupReminder(BuildContext context) async {
       hour: st.settings.reminderHour,
       minute: st.settings.reminderMinute,
     ),
-    helpText: 'Daily weigh-in reminder',
+    helpText: tr('Daily weigh-in reminder'),
   );
   if (t == null) return;
   final ok = await Reminders.requestPermission();
@@ -394,7 +399,7 @@ Future<void> setupReminder(BuildContext context) async {
     if (context.mounted) {
       toast(
         context,
-        'Notifications are blocked. Allow them in Android settings.',
+        tr('Notifications are blocked. Allow them in Android settings.'),
       );
     }
     return;
@@ -407,9 +412,10 @@ Future<void> setupReminder(BuildContext context) async {
   try {
     await Reminders.schedule(t.hour, t.minute);
     if (context.mounted) {
-      toast(context, 'Reminder set for ${t.format(context)} every day');
+      toast(context, tr('Reminder set for {0} every day', [t.format(context)]));
     }
   } catch (e) {
-    if (context.mounted) toast(context, 'Could not schedule reminder: $e');
+    if (context.mounted)
+      toast(context, tr('Could not schedule reminder: {0}', [e]));
   }
 }

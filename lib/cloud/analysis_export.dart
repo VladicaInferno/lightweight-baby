@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../food/nutrition.dart';
+import '../models.dart';
 import '../store.dart';
 
 /// Flat, analysis-friendly CSV files written next to the full backup on
@@ -144,6 +146,142 @@ class AnalysisExport {
     return _csv(rows);
   }
 
+  /// Drive file names of the meal photos: `YYYY-MM-DD_HH-MM_<meal>.jpg`
+  /// (the time the meal was eaten / photographed), `_2`, `_3`… when two
+  /// photos share a minute.
+  static Map<String, String> photoNames(AppStore st) {
+    final out = <String, String>{};
+    final used = <String>{};
+    final f = DateFormat('yyyy-MM-dd_HH-mm');
+    for (final m in st.meals) {
+      if (m.photo == null) continue;
+      final base = '${f.format(m.time)}_${m.type.name}';
+      var name = '$base.jpg';
+      for (var i = 2; used.contains(name); i++) {
+        name = '${base}_$i.jpg';
+      }
+      used.add(name);
+      out[m.id] = name;
+    }
+    return out;
+  }
+
+  /// One row per meal.
+  static String food(AppStore st) {
+    final photos = photoNames(st);
+    final rows = <List<Object?>>[
+      [
+        'date',
+        'time',
+        'meal',
+        'dish',
+        'kcal',
+        'protein_g',
+        'fat_g',
+        'carbs_g',
+        'items',
+        'photo_file',
+        'source',
+        'ai_model',
+        'ai_confidence',
+        'ai_note',
+        'user_note',
+        'meal_id',
+      ],
+    ];
+    for (final m in st.meals) {
+      rows.add([
+        _date.format(m.time),
+        _time.format(m.time),
+        m.type.name,
+        m.name,
+        m.kcal.roundToDouble(),
+        m.protein,
+        m.fat,
+        m.carbs,
+        m.itemsText(),
+        photos[m.id] == null ? null : 'food/${photos[m.id]}',
+        m.source,
+        m.model,
+        m.confidence,
+        m.aiNote,
+        m.note,
+        m.id,
+      ]);
+    }
+    return _csv(rows);
+  }
+
+  /// One row per day: eaten vs burned.
+  static String dailyNutrition(AppStore st) {
+    final n = Nutrition(st);
+    final days = <DateTime>{
+      for (final m in st.meals) dateOnly(m.time),
+      for (final e in st.dayEnergy.values) dateOnly(e.date),
+    }.toList()..sort();
+    final rows = <List<Object?>>[
+      [
+        'date',
+        'meals',
+        'eaten_kcal',
+        'protein_g',
+        'fat_g',
+        'carbs_g',
+        'bmr_kcal',
+        'active_kcal',
+        'steps',
+        'burned_kcal',
+        'balance_kcal',
+        'burned_from',
+        'body_weight_kg',
+        'day_complete',
+      ],
+    ];
+    for (final d in days) {
+      final b = n.day(d);
+      rows.add([
+        _date.format(d),
+        b.eaten.meals,
+        b.eaten.kcal.roundToDouble(),
+        b.eaten.protein,
+        b.eaten.fat,
+        b.eaten.carbs,
+        b.bmr?.roundToDouble(),
+        b.activeKcal,
+        b.steps,
+        b.burned?.roundToDouble(),
+        b.balance?.roundToDouble(),
+        b.source.name,
+        n.weightOn(d),
+        b.complete ? 1 : 0,
+      ]);
+    }
+    return _csv(rows);
+  }
+
+  /// The person's profile and goal, for the coach.
+  static String profile(AppStore st) {
+    final s = st.settings;
+    final n = Nutrition(st);
+    final rows = <List<Object?>>[
+      ['key', 'value'],
+      ['sex', s.sex],
+      ['birth_year', s.birthYear > 0 ? s.birthYear : null],
+      ['age', n.age],
+      ['height_cm', s.heightCm > 0 ? s.heightCm : null],
+      ['body_weight_kg_7d_avg', n.weightOn(DateTime.now())],
+      ['activity_level', s.activity],
+      ['goal', s.goal],
+      ['goal_rate_kg_per_week', s.goalRateG / 1000],
+      ['bmr_kcal', n.bmrOn(DateTime.now())?.roundToDouble()],
+      ['expected_burn_kcal', n.expectedBurn()?.roundToDouble()],
+      ['daily_target_kcal', n.target()?.roundToDouble()],
+      ['target_set_by_hand', s.kcalTarget > 0 ? 1 : 0],
+      ['protein_target_g', n.proteinTarget()?.roundToDouble()],
+    ];
+    return _csv(rows);
+  }
+
   /// Plain-language description of the folder, for people and AI agents.
   static String readme(DateTime at) =>
       '''
@@ -175,6 +313,27 @@ Units: kilograms, minutes, kcal. Dates are the phone's local dates.
   `watch_only` = a watch workout imported without sets (exercises_done = 0).
 - `body_weight.csv` – morning body weight: date, weight_kg, avg_7d_kg
   (average of the entries in the last 7 days).
+- `food.csv` – one row per meal: date, time, meal (breakfast / lunch /
+  dinner / snack), dish, kcal, protein_g, fat_g, carbs_g, items (each food
+  with grams and kcal, `;`-separated), photo_file (path of the photo in this
+  folder, empty when the meal was typed in), source (`photo` = estimated by
+  Claude from a photo, `text` = from a typed description, `manual` = numbers
+  typed by hand), ai_model, ai_confidence (low/medium/high), ai_note, user_note
+  (what the user told Claude, e.g. weights), meal_id. Numbers are Claude's
+  estimate, possibly corrected by the user before saving.
+- `food/YYYY-MM-DD_HH-MM_<meal>.jpg` – the meal photos, named by the date and
+  time the meal was eaten (phone local time). A photo that is not listed in
+  food.csv belongs to a meal that was deleted later.
+- `daily_nutrition.csv` – one row per day: meals, eaten_kcal, protein_g,
+  fat_g, carbs_g, bmr_kcal (resting energy, Mifflin-St Jeor from the
+  profile), active_kcal and steps (from the watch via Health Connect),
+  burned_kcal, balance_kcal (eaten − burned; negative = deficit), burned_from
+  (`watch` = BMR + active kcal measured by the watch, `estimate` =
+  BMR × activity factor, `none` = profile not filled in), body_weight_kg
+  (7-day average), day_complete (0 = today, still running). A day with few
+  meals logged probably has meals missing.
+- `profile.csv` – sex, age, height, activity level, goal (cut / maintain /
+  bulk), planned rate kg per week, BMR, daily kcal target, protein target.
 - `lightweight_baby_backup.csv` – full backup of everything (plans, settings,
   history). This is the file to import back into the app. Format: first line
   is a `#` comment, then a header; the `record` column tells the row type.

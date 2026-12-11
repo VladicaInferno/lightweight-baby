@@ -75,89 +75,108 @@ void main() {
     ]);
   });
 
-  test('Drive client creates folder + file, then overwrites in place', () async {
-    final files = <String, Map<String, Object?>>{}; // id -> meta
-    final calls = <String>[];
-    var n = 0;
-    final mock = MockClient((req) async {
-      expect(req.headers['Authorization'], 'Bearer tok');
-      calls.add('${req.method} ${req.url.path}');
-      if (req.method == 'GET' && req.url.path == '/drive/v3/files') {
-        final q = req.url.queryParameters['q']!;
-        final name = RegExp(r"name = '([^']*)'").firstMatch(q)!.group(1);
-        final parent = RegExp(r"'([^']*)' in parents").firstMatch(q)!.group(1);
-        final hits = files.entries
-            .where((e) => e.value['name'] == name && e.value['parent'] == parent)
-            .map((e) => {'id': e.key})
-            .toList();
-        return http.Response(jsonEncode({'files': hits}), 200);
-      }
-      if (req.method == 'POST' && req.url.path == '/drive/v3/files') {
-        final j = jsonDecode(req.body) as Map;
-        final id = 'f${n++}';
-        files[id] = {
-          'name': j['name'],
-          'parent': (j['parents'] as List).isEmpty ? 'root' : j['parents'][0],
-        };
-        return http.Response(jsonEncode({'id': id}), 200);
-      }
-      if (req.method == 'POST' && req.url.path == '/upload/drive/v3/files') {
-        expect(req.headers['Content-Type'], startsWith('multipart/related'));
-        final meta = RegExp(r'\{.*?\}').firstMatch(req.body)!.group(0)!;
-        final j = jsonDecode(meta) as Map;
-        final id = 'f${n++}';
-        files[id] = {
-          'name': j['name'],
-          'parent': j['parents'][0],
-          'body': req.body.split('\r\n\r\n')[2].split('\r\n--')[0],
-        };
-        return http.Response(jsonEncode({'id': id}), 200);
-      }
-      if (req.method == 'PATCH') {
-        final id = req.url.pathSegments.last;
-        files[id]!['body'] = req.body;
-        return http.Response('{}', 200);
-      }
-      return http.Response('nope', 500);
-    });
+  test(
+    'Drive client creates folder + file, then overwrites in place',
+    () async {
+      final files = <String, Map<String, Object?>>{}; // id -> meta
+      final calls = <String>[];
+      var n = 0;
+      final mock = MockClient((req) async {
+        expect(req.headers['Authorization'], 'Bearer tok');
+        calls.add('${req.method} ${req.url.path}');
+        if (req.method == 'GET' && req.url.path == '/drive/v3/files') {
+          final q = req.url.queryParameters['q']!;
+          final name = RegExp(r"name = '([^']*)'").firstMatch(q)!.group(1);
+          final parent = RegExp(r"'([^']*)' in parents")
+              .firstMatch(q)!
+              .group(1);
+          final hits = files.entries
+              .where(
+                (e) => e.value['name'] == name && e.value['parent'] == parent,
+              )
+              .map((e) => {'id': e.key})
+              .toList();
+          return http.Response(jsonEncode({'files': hits}), 200);
+        }
+        if (req.method == 'POST' && req.url.path == '/drive/v3/files') {
+          final j = jsonDecode(req.body) as Map;
+          final id = 'f${n++}';
+          files[id] = {
+            'name': j['name'],
+            'parent': (j['parents'] as List).isEmpty ? 'root' : j['parents'][0],
+          };
+          return http.Response(jsonEncode({'id': id}), 200);
+        }
+        if (req.method == 'POST' && req.url.path == '/upload/drive/v3/files') {
+          expect(req.headers['Content-Type'], startsWith('multipart/related'));
+          final meta = RegExp(r'\{.*?\}').firstMatch(req.body)!.group(0)!;
+          final j = jsonDecode(meta) as Map;
+          final id = 'f${n++}';
+          files[id] = {
+            'name': j['name'],
+            'parent': j['parents'][0],
+            'body': req.body.split('\r\n\r\n')[2].split('\r\n--')[0],
+          };
+          return http.Response(jsonEncode({'id': id}), 200);
+        }
+        if (req.method == 'PATCH') {
+          final id = req.url.pathSegments.last;
+          files[id]!['body'] = req.body;
+          return http.Response('{}', 200);
+        }
+        return http.Response('nope', 500);
+      });
 
-    var api = DriveApi(mock, 'tok');
-    final folder = await api.ensureFolder('Lightweight Baby', null);
-    await api.put(folder, 'workouts.csv', 'a,b\n1,2\n', 'text/csv');
-    expect(files[folder]!['parent'], 'root');
-    expect(files.values.where((f) => f['name'] == 'workouts.csv').single['body'], 'a,b\n1,2\n');
+      var api = DriveApi(mock, 'tok');
+      final folder = await api.ensureFolder('Lightweight Baby', null);
+      await api.put(folder, 'workouts.csv', 'a,b\n1,2\n', 'text/csv');
+      expect(files[folder]!['parent'], 'root');
+      expect(
+        files.values.where((f) => f['name'] == 'workouts.csv').single['body'],
+        'a,b\n1,2\n',
+      );
 
-    api = DriveApi(mock, 'tok');
-    final again = await api.ensureFolder('Lightweight Baby', null);
-    expect(again, folder);
-    await api.put(again, 'workouts.csv', 'a,b\n3,4\n', 'text/csv');
-    expect(files.length, 2, reason: 'no duplicates');
-    expect(files.values.where((f) => f['name'] == 'workouts.csv').single['body'], 'a,b\n3,4\n');
-    expect(calls.where((c) => c.startsWith('PATCH')).length, 1);
-  });
+      api = DriveApi(mock, 'tok');
+      final again = await api.ensureFolder('Lightweight Baby', null);
+      expect(again, folder);
+      await api.put(again, 'workouts.csv', 'a,b\n3,4\n', 'text/csv');
+      expect(files.length, 2, reason: 'no duplicates');
+      expect(
+        files.values.where((f) => f['name'] == 'workouts.csv').single['body'],
+        'a,b\n3,4\n',
+      );
+      expect(calls.where((c) => c.startsWith('PATCH')).length, 1);
+    },
+  );
 
-  test('Drive client turns 401 into re-auth and errors into messages', () async {
-    final api401 = DriveApi(
-      MockClient((_) async => http.Response('', 401)),
-      'tok',
-    );
-    expect(api401.ensureFolder('x', null), throwsA(isNot(isA<SocketException>())));
-    final api403 = DriveApi(
-      MockClient(
-        (_) async => http.Response(
-          jsonEncode({
-            'error': {
-              'message': 'Google Drive API has not been used in project 1 before or it is disabled.',
-            },
-          }),
-          403,
+  test(
+    'Drive client turns 401 into re-auth and errors into messages',
+    () async {
+      final api401 = DriveApi(
+        MockClient((_) async => http.Response('', 401)),
+        'tok',
+      );
+      expect(
+        api401.ensureFolder('x', null),
+        throwsA(isNot(isA<SocketException>())),
+      );
+      final api403 = DriveApi(
+        MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'error': {
+                'message': 'Google Drive API has not been used in project 1 before or it is disabled.',
+              },
+            }),
+            403,
+          ),
         ),
-      ),
-      'tok',
-    );
-    await expectLater(
-      api403.ensureFolder('x', null),
-      throwsA(predicate((e) => '$e'.contains('Drive API is not enabled'))),
-    );
-  });
+        'tok',
+      );
+      await expectLater(
+        api403.ensureFolder('x', null),
+        throwsA(predicate((e) => '$e'.contains('Drive API is not enabled'))),
+      );
+    },
+  );
 }

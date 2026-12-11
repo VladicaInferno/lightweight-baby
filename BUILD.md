@@ -43,3 +43,15 @@ shorter one). Linked workouts are refreshed on later syncs (only empty fields ar
 edits stay). Unlinked watch workouts can be imported (fromWatch = true, no sets) or linked by
 hand in Settings → Smartwatch → Watch workouts. Sync runs on start, on resume (> 2 min since the
 last one), every 5 min while a recent workout is not complete, and 30 s after saving a workout.
+
+## Food tab (v1.3+)
+lib/food/: meal.dart (Meal, FoodItem, DayEnergy), nutrition.dart (Mifflin-St Jeor BMR, daily
+balance, target, forecast), food_ai.dart (Claude Messages API over plain HTTP: the user's own
+API key in flutter_secure_storage, never in the JSON/CSV/Drive; models claude-haiku-5-5 (default)
+or claude-sonnet-5-5; structured output via output_config.format json_schema, effort low; falls
+back to "JSON only" prompt if the API rejects the format). Photos: image_picker, resized to
+1568 px, stored in <documents>/food_photos/<meal id>.jpg. Burned kcal: BMR + Health Connect
+active calories (one source app per day), else BMR × activity factor. Drive: food.csv,
+daily_nutrition.csv, profile.csv and food/YYYY-MM-DD_HH-MM_<meal>.jpg (each photo uploaded once,
+renamed if the meal time changes). Health Connect additionally reads STEPS and
+BASAL_METABOLIC_RATE.

@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:health/health.dart';
 
+import '../food/meal.dart';
+import '../models.dart';
 import '../store.dart';
 import 'watch_match.dart';
+import '../l10n.dart';
 
 /// Reads workouts (calories, heart rate) that watch apps such as Mi Fitness
 /// write to Android Health Connect, and links them to the app's workouts.
@@ -19,8 +22,12 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
     HealthDataType.ACTIVE_ENERGY_BURNED,
     HealthDataType.TOTAL_CALORIES_BURNED,
     HealthDataType.HEART_RATE,
+    HealthDataType.STEPS,
+    HealthDataType.BASAL_ENERGY_BURNED,
   ];
   static const _read = [
+    HealthDataAccess.READ,
+    HealthDataAccess.READ,
     HealthDataAccess.READ,
     HealthDataAccess.READ,
     HealthDataAccess.READ,
@@ -33,6 +40,10 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer;
 
   bool busy = false;
+
+  /// Steps / resting energy permission (added in v1.3) not granted yet.
+  bool energyPermMissing = false;
+  DateTime? lastEnergySync;
   HealthConnectSdkStatus? sdkStatus;
   String? lastError;
   DateTime? lastSync;
@@ -95,21 +106,23 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Asks for Health Connect read access. Returns an error text or null.
   Future<String?> connect() async {
-    if (!supported) return 'Health Connect is Android only';
+    if (!supported) return tr('Health Connect is Android only');
     try {
       await _ensure();
       sdkStatus = await _h.getHealthConnectSdkStatus();
       if (sdkStatus ==
           HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
         await _h.installHealthConnect();
-        return 'Install or update Health Connect, then try again';
+        return tr('Install or update Health Connect, then try again');
       }
       if (sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
-        return 'Health Connect is not available on this phone';
+        return tr('Health Connect is not available on this phone');
       }
       final ok = await _h.requestAuthorization(_types, permissions: _read);
       if (!ok) {
-        return 'Permission not granted. Allow "Exercise", "Heart rate" and calories for Lightweight Baby in Health Connect';
+        return tr(
+          'Permission not granted. Allow "Exercise", "Heart rate" and calories for Lightweight Baby in Health Connect',
+        );
       }
       // Older than 30 days needs one more permission (optional).
       try {
@@ -129,7 +142,7 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
       }
       return await sync(days: 60);
     } catch (e) {
-      return 'Health Connect: $e';
+      return tr('Health Connect: {0}', [e]);
     } finally {
       notifyListeners();
     }
@@ -163,23 +176,153 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
         permissions: [HealthDataAccess.READ],
       );
       if (granted != true) {
-        lastError = 'No access to Health Connect. Tap "Permissions"';
+        lastError = tr('No access to Health Connect. Tap "Permissions"');
         return lastError;
       }
       final now = DateTime.now();
       recent = await readWorkouts(now.subtract(Duration(days: days)), now);
       linkWatchWorkouts(AppStore.instance, recent);
+      await syncEnergy(days: 14, inner: true);
       lastSync = now;
       lastError = null;
       return null;
     } catch (e) {
-      lastError = 'Sync failed: $e';
+      lastError = tr('Sync failed: {0}', [e]);
       debugPrint(lastError);
       return lastError;
     } finally {
       busy = false;
       notifyListeners();
     }
+  }
+
+  /// Reads calories burned, steps and resting energy per day for the food
+  /// tab. Returns an error text or null.
+  Future<String?> syncEnergy({int days = 14, bool inner = false}) async {
+    if (!supported || !enabled) return null;
+    if (!inner && busy) return null;
+    try {
+      await _ensure();
+      final ok = await _h.hasPermissions(
+        const [
+          HealthDataType.ACTIVE_ENERGY_BURNED,
+          HealthDataType.STEPS,
+          HealthDataType.BASAL_ENERGY_BURNED,
+        ],
+        permissions: const [
+          HealthDataAccess.READ,
+          HealthDataAccess.READ,
+          HealthDataAccess.READ,
+        ],
+      );
+      energyPermMissing = ok != true;
+      final list = await readDayEnergy(days);
+      AppStore.instance.putDayEnergy(list);
+      lastEnergySync = DateTime.now();
+      return null;
+    } catch (e) {
+      debugPrint('energy sync: $e');
+      return tr('Health Connect: {0}', [e]);
+    } finally {
+      if (!inner) notifyListeners();
+    }
+  }
+
+  Future<List<DayEnergy>> readDayEnergy(int days) async {
+    final now = DateTime.now();
+    final today = dateOnly(now);
+    final from = today.subtract(Duration(days: days - 1));
+
+    // kcal records grouped by day, then by the app that wrote them. Only one
+    // app per day is used (the one with the most), so the phone and the watch
+    // are not counted twice.
+    Future<(Map<String, int>, Map<String, String>)> perDay(
+      HealthDataType t,
+    ) async {
+      final out = <String, int>{};
+      final src = <String, String>{};
+      List<HealthDataPoint> pts;
+      try {
+        pts = await _h.getHealthDataFromTypes(
+          types: [t],
+          startTime: from,
+          endTime: now,
+        );
+      } catch (e) {
+        debugPrint('$t: $e');
+        return (out, src);
+      }
+      final by = <String, Map<String, double>>{};
+      final seen = <String>{};
+      for (final p in pts) {
+        if (!seen.add(p.uuid)) continue;
+        final v = p.value;
+        if (v is! NumericHealthValue) continue;
+        final k = dateKey(p.dateFrom);
+        final m = by.putIfAbsent(k, () => {});
+        m[p.sourceName] = (m[p.sourceName] ?? 0) + v.numericValue.toDouble();
+      }
+      by.forEach((k, m) {
+        final best = m.entries.reduce((a, b) => a.value >= b.value ? a : b);
+        if (best.value > 0) {
+          out[k] = best.value.round();
+          src[k] = best.key;
+        }
+      });
+      return (out, src);
+    }
+
+    final (active, activeSrc) = await perDay(
+      HealthDataType.ACTIVE_ENERGY_BURNED,
+    );
+    final (total, totalSrc) = await perDay(
+      HealthDataType.TOTAL_CALORIES_BURNED,
+    );
+
+    int? bmr;
+    try {
+      final pts = await _h.getHealthDataFromTypes(
+        types: const [HealthDataType.BASAL_ENERGY_BURNED],
+        startTime: today.subtract(const Duration(days: 120)),
+        endTime: now,
+      );
+      pts.sort((a, b) => a.dateFrom.compareTo(b.dateFrom));
+      for (final p in pts) {
+        final v = p.value;
+        if (v is NumericHealthValue && v.numericValue > 500) {
+          bmr = v.numericValue.round();
+        }
+      }
+    } catch (e) {
+      debugPrint('bmr: $e');
+    }
+
+    final out = <DayEnergy>[];
+    for (var d = from; !d.isAfter(today); d = d.add(const Duration(days: 1))) {
+      final day = dateOnly(d);
+      final k = dateKey(day);
+      int? steps;
+      try {
+        final n = await _h.getTotalStepsInInterval(
+          day,
+          day == today ? now : day.add(const Duration(days: 1)),
+        );
+        if (n > 0) steps = n;
+      } catch (e) {
+        debugPrint('steps: $e');
+      }
+      out.add(
+        DayEnergy(
+          date: day,
+          activeKcal: active[k],
+          totalKcal: total[k],
+          steps: steps,
+          bmrKcal: bmr,
+          source: activeSrc[k] ?? totalSrc[k],
+        ),
+      );
+    }
+    return out;
   }
 
   /// The watch workout that overlaps [start]..[end] most, reading fresh data.

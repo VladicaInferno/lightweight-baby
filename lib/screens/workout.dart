@@ -10,6 +10,7 @@ import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'finish.dart';
+import '../l10n.dart';
 
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
@@ -125,14 +126,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('LEAVE WORKOUT?', style: disp(28)),
+              Text(tr('LEAVE WORKOUT?'), style: disp(28)),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => Navigator.pop(ctx, 'finish'),
                   icon: const Icon(Icons.flag),
-                  label: const Text('Finish workout now'),
+                  label: Text(tr('Finish workout now')),
                 ),
               ),
               const SizedBox(height: 10),
@@ -141,7 +142,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () => Navigator.pop(ctx, 'later'),
                   icon: const Icon(Icons.pause),
-                  label: const Text('Continue later'),
+                  label: Text(tr('Continue later')),
                 ),
               ),
               const SizedBox(height: 10),
@@ -150,7 +151,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 child: TextButton.icon(
                   onPressed: () => Navigator.pop(ctx, 'discard'),
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Discard workout'),
+                  label: Text(tr('Discard workout')),
                 ),
               ),
             ],
@@ -167,9 +168,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       case 'discard':
         if (await confirm(
           context,
-          'Discard workout?',
-          'Nothing from this workout will be saved.',
-          ok: 'Discard',
+          tr('Discard workout?'),
+          tr('Nothing from this workout will be saved.'),
+          ok: tr('Discard'),
           danger: true,
         )) {
           st.discardActive();
@@ -200,12 +201,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               ),
               tileColor: cur ? C.redDim : null,
               leading: ExThumb(ex, size: 44),
-              title: Text(ex.name),
+              title: Text(exName(ex)),
               subtitle: Text(
                 e == null
-                    ? ex.muscle
+                    ? tr(ex.muscle)
                     : e.skipped
-                    ? 'Skipped'
+                    ? tr('Skipped')
                     : describeResult(ex.kind, e.weight, e.reps, e.seconds),
                 style: TextStyle(color: e == null ? C.text3 : C.text2),
               ),
@@ -516,7 +517,7 @@ class _ExercisePageState extends State<_ExercisePage> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            rec.skipped ? 'SKIPPED' : 'LOGGED ✓',
+                            rec.skipped ? 'SKIPPED' : tr('LOGGED ✓'),
                             style: disp(16, spacing: 1.5),
                           ),
                         ),
@@ -526,7 +527,7 @@ class _ExercisePageState extends State<_ExercisePage> {
               ),
               const SizedBox(height: 10),
               Text(
-                ex.name.toUpperCase(),
+                exName(ex).toUpperCase(),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: disp(34, spacing: 1),
@@ -534,9 +535,9 @@ class _ExercisePageState extends State<_ExercisePage> {
               const SizedBox(height: 2),
               Text(
                 [
-                  ex.muscle,
+                  tr(ex.muscle),
                   if (widget.planItem != null && ex.kind != ExKind.time)
-                    '${widget.planItem!.sets} sets incl. warm-up',
+                    tr('{0} sets incl. warm-up', [widget.planItem!.sets]),
                   if (ex.kind == ExKind.bodyweight) 'bodyweight',
                   if (ex.kind == ExKind.time) 'timed',
                 ].join(' · '),
@@ -568,7 +569,7 @@ class _ExercisePageState extends State<_ExercisePage> {
                 height: 62,
                 child: OutlinedButton(
                   onPressed: widget.onSkip,
-                  child: const Text('Skip'),
+                  child: Text(tr('Skip')),
                 ),
               ),
               const SizedBox(width: 12),
@@ -586,7 +587,7 @@ class _ExercisePageState extends State<_ExercisePage> {
                       size: 28,
                     ),
                     label: Text(
-                      widget.isLast ? 'DONE · FINISH' : 'DONE · NEXT',
+                      widget.isLast ? tr('DONE · FINISH') : tr('DONE · NEXT'),
                       style: disp(26, spacing: 2),
                     ),
                   ),
@@ -610,7 +611,7 @@ class _ExercisePageState extends State<_ExercisePage> {
           controller: sc,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 30),
           children: [
-            Text('HOW TO', style: disp(28, color: C.red)),
+            Text(tr('HOW TO'), style: disp(28, color: C.red)),
             const SizedBox(height: 12),
             for (var i = 0; i < ex.instructions.length; i++)
               Padding(
@@ -643,9 +644,9 @@ class _ExercisePageState extends State<_ExercisePage> {
     }
 
     final cols = [
-      ('WARM-UP 1', w > 0 ? fmtKg(r(w * 0.5)) : 'light', '× 10–12'),
-      ('WARM-UP 2', w > 0 ? fmtKg(r(w * 0.75)) : 'medium', '× 5–6'),
-      ('WORKING', fmtKg(w), '× 8–10'),
+      (tr('WARM-UP 1'), w > 0 ? fmtKg(r(w * 0.5)) : 'light', '× 10–12'),
+      (tr('WARM-UP 2'), w > 0 ? fmtKg(r(w * 0.75)) : 'medium', '× 5–6'),
+      (tr('WORKING'), fmtKg(w), '× 8–10'),
     ];
     return Row(
       children: [
@@ -711,7 +712,7 @@ class _ExercisePageState extends State<_ExercisePage> {
                             ),
                             if (w > 0)
                               TextSpan(
-                                text: ' kg',
+                                text: tr(' kg'),
                                 style: const TextStyle(
                                   color: C.text3,
                                   fontSize: 11,
@@ -758,9 +759,12 @@ class _ExercisePageState extends State<_ExercisePage> {
     final diff = last?.weight == null ? null : w - (last!.weight ?? 0);
     final big = bw && w == 0 ? 'BW' : fmtKg(w);
     return _ControlCard(
-      label: bw ? 'EXTRA WEIGHT' : 'WEIGHT',
+      label: bw ? 'EXTRA WEIGHT' : tr('WEIGHT'),
       trailing: diff != null && diff.abs() > 0.001
-          ? _delta('${diff > 0 ? '+' : '−'}${fmtKg(diff.abs())} kg', diff > 0)
+          ? _delta(
+              '${diff > 0 ? '+' : '−'}${fmtKg(diff.abs())} ${tr('kg')}',
+              diff > 0,
+            )
           : null,
       child: Column(
         children: [
@@ -768,9 +772,9 @@ class _ExercisePageState extends State<_ExercisePage> {
             onTap: () async {
               final n = await askNumber(
                 context,
-                title: bw ? 'Extra weight' : 'Working weight',
+                title: bw ? 'Extra weight' : tr('Working weight'),
                 initial: w,
-                unit: 'kg',
+                unit: tr('kg'),
               );
               if (n != null) {
                 setState(() => v.weight = n);
@@ -785,7 +789,7 @@ class _ExercisePageState extends State<_ExercisePage> {
                 Text(big, style: disp(66, spacing: 0)),
                 if (!(bw && w == 0)) ...[
                   const SizedBox(width: 6),
-                  Text('kg', style: disp(28, color: C.text2)),
+                  Text(tr('kg'), style: disp(28, color: C.text2)),
                 ],
                 const SizedBox(width: 8),
                 const Icon(Icons.edit, size: 18, color: C.text3),
@@ -813,7 +817,7 @@ class _ExercisePageState extends State<_ExercisePage> {
     final reps = v.reps ?? 0;
     final diff = last?.reps == null ? null : reps - last!.reps!;
     return _ControlCard(
-      label: 'REPS',
+      label: tr('REPS'),
       trailing: diff != null && diff != 0
           ? _delta('${diff > 0 ? '+' : '−'}${diff.abs()}', diff > 0)
           : null,
@@ -825,7 +829,7 @@ class _ExercisePageState extends State<_ExercisePage> {
               onTap: () async {
                 final n = await askNumber(
                   context,
-                  title: 'Reps',
+                  title: tr('Reps'),
                   initial: reps.toDouble(),
                   decimal: false,
                 );
@@ -851,7 +855,7 @@ class _ExercisePageState extends State<_ExercisePage> {
     final sec = v.seconds ?? 0;
     final running = _sw != null;
     return _ControlCard(
-      label: 'TIME',
+      label: tr('TIME'),
       child: Column(
         children: [
           GestureDetector(
@@ -860,7 +864,7 @@ class _ExercisePageState extends State<_ExercisePage> {
                 : () async {
                     final n = await askNumber(
                       context,
-                      title: 'Seconds',
+                      title: tr('Seconds'),
                       initial: sec.toDouble(),
                       decimal: false,
                       unit: 's',
@@ -875,11 +879,15 @@ class _ExercisePageState extends State<_ExercisePage> {
           const SizedBox(height: 10),
           Row(
             children: [
-              _stepBtn('−5s', running ? null : () => _addSec(-5), muted: true),
+              _stepBtn(
+                tr('−5s'),
+                running ? null : () => _addSec(-5),
+                muted: true,
+              ),
               const SizedBox(width: 8),
-              _stepBtn('+5s', running ? null : () => _addSec(5)),
+              _stepBtn(tr('+5s'), running ? null : () => _addSec(5)),
               const SizedBox(width: 8),
-              _stepBtn('+15s', running ? null : () => _addSec(15)),
+              _stepBtn(tr('+15s'), running ? null : () => _addSec(15)),
             ],
           ),
           const SizedBox(height: 10),
@@ -892,7 +900,7 @@ class _ExercisePageState extends State<_ExercisePage> {
               ),
               onPressed: _toggleStopwatch,
               icon: Icon(running ? Icons.stop_rounded : Icons.timer_outlined),
-              label: Text(running ? 'Stop' : 'Start stopwatch'),
+              label: Text(running ? 'Stop' : tr('Start stopwatch')),
             ),
           ),
         ],
@@ -991,7 +999,7 @@ class _LastBox extends StatelessWidget {
     final String value;
     final String sub;
     if (last != null) {
-      title = 'LAST TIME';
+      title = tr('LAST TIME');
       value = describeResult(
         exercise.kind,
         last!.$1.weight,
@@ -1000,17 +1008,17 @@ class _LastBox extends StatelessWidget {
       );
       sub = DateFormat('d MMM').format(last!.$2.start);
     } else if (planItem != null) {
-      title = 'FIRST TIME · FROM PLAN';
+      title = tr('FIRST TIME · FROM PLAN');
       value = describeResult(
         exercise.kind,
         planItem!.weight,
         planItem!.reps,
         planItem!.seconds,
       );
-      sub = 'adjust & log';
+      sub = tr('adjust & log');
     } else {
-      title = 'FIRST TIME';
-      value = 'Enter your result';
+      title = tr('FIRST TIME');
+      value = tr('Enter your result');
       sub = '';
     }
     return Container(

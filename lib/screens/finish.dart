@@ -8,6 +8,7 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../l10n.dart';
 
 class FinishScreen extends StatefulWidget {
   const FinishScreen({super.key});
@@ -50,12 +51,17 @@ class _FinishScreenState extends State<FinishScreen> {
     setState(() {
       _looking = false;
       if (w == null) {
-        _watchNote = 'Watch workout not in Health Connect yet. Stop it on the watch and let Mi Fitness sync – the app adds the numbers later by itself.';
+        _watchNote = tr(
+          'Watch workout not in Health Connect yet. Stop it on the watch and let Mi Fitness sync – the app adds the numbers later by itself.',
+        );
         return;
       }
       _watch = w;
-      _watchNote =
-          'From ${w.sourceLabel}: ${w.typeLabel}, ${DateFormat('HH:mm').format(w.start)}';
+      _watchNote = tr('From {0}: {1}, {2}', [
+        w.sourceLabel,
+        w.typeLabel,
+        DateFormat('HH:mm').format(w.start),
+      ]);
       void put(TextEditingController c, int? v) {
         if (v != null) c.text = '$v';
       }
@@ -67,7 +73,7 @@ class _FinishScreenState extends State<FinishScreen> {
       put(_maxHr, w.maxHr);
     });
     if (!quiet && w == null && mounted)
-      toast(context, 'No watch workout found yet');
+      toast(context, tr('No watch workout found yet'));
   }
 
   List<(Exercise, SetEntry, SetEntry?)> get _improved {
@@ -108,7 +114,7 @@ class _FinishScreenState extends State<FinishScreen> {
       Future.delayed(const Duration(seconds: 30), HealthSync.instance.sync);
     }
     Navigator.of(context).popUntil((r) => r.isFirst);
-    toast(context, 'Workout saved. Light weight, baby!');
+    toast(context, tr('Workout saved. Light weight, baby!'));
   }
 
   @override
@@ -142,7 +148,7 @@ class _FinishScreenState extends State<FinishScreen> {
                 children: [
                   Expanded(
                     child: StatTile(
-                      'Exercises',
+                      tr('Exercises'),
                       '$done',
                       unit: '/ ${s.exerciseOrder.length}',
                     ),
@@ -150,7 +156,7 @@ class _FinishScreenState extends State<FinishScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: StatTile(
-                      'Volume',
+                      tr('Volume'),
                       fmtKg((s.volume / 100).round() / 10),
                       unit: 't',
                     ),
@@ -158,15 +164,15 @@ class _FinishScreenState extends State<FinishScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: StatTile(
-                      'Progress',
+                      tr('Progress'),
                       '$prs',
-                      unit: 'up',
+                      unit: tr('up'),
                       valueColor: prs > 0 ? C.green : null,
                     ),
                   ),
                 ],
               ),
-              const SectionTitle('From your watch (optional)'),
+              SectionTitle(tr('From your watch (optional)')),
               if (HealthSync.instance.enabled) ...[
                 OutlinedButton.icon(
                   onPressed: _looking ? null : () => _fromWatch(),
@@ -177,7 +183,7 @@ class _FinishScreenState extends State<FinishScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.watch),
-                  label: const Text('Get from Health Connect'),
+                  label: Text(tr('Get from Health Connect')),
                 ),
                 if (_watchNote != null)
                   Padding(
@@ -197,8 +203,8 @@ class _FinishScreenState extends State<FinishScreen> {
                   Expanded(
                     child: _field(
                       _dur,
-                      'Duration',
-                      'min',
+                      tr('Duration'),
+                      tr('min'),
                       Icons.timer_outlined,
                     ),
                   ),
@@ -206,8 +212,8 @@ class _FinishScreenState extends State<FinishScreen> {
                   Expanded(
                     child: _field(
                       _cal,
-                      'Active',
-                      'kcal',
+                      tr('Active'),
+                      tr('kcal'),
                       Icons.local_fire_department_outlined,
                     ),
                   ),
@@ -219,8 +225,8 @@ class _FinishScreenState extends State<FinishScreen> {
                   Expanded(
                     child: _field(
                       _total,
-                      'Total',
-                      'kcal',
+                      tr('Total'),
+                      tr('kcal'),
                       Icons.local_fire_department,
                     ),
                   ),
@@ -228,8 +234,8 @@ class _FinishScreenState extends State<FinishScreen> {
                   Expanded(
                     child: _field(
                       _avgHr,
-                      'Avg HR',
-                      'bpm',
+                      tr('Avg HR'),
+                      tr('bpm'),
                       Icons.favorite_border,
                     ),
                   ),
@@ -239,14 +245,19 @@ class _FinishScreenState extends State<FinishScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: _field(_maxHr, 'Max HR', 'bpm', Icons.favorite),
+                    child: _field(
+                      _maxHr,
+                      tr('Max HR'),
+                      tr('bpm'),
+                      Icons.favorite,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(child: SizedBox()),
                 ],
               ),
               if (items.isNotEmpty) ...[
-                const SectionTitle('Results'),
+                SectionTitle(tr('Results')),
                 for (final (ex, e, p) in items)
                   Container(
                     margin: const EdgeInsets.only(bottom: 8),
@@ -264,7 +275,7 @@ class _FinishScreenState extends State<FinishScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                ex.name,
+                                exName(ex),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -273,7 +284,14 @@ class _FinishScreenState extends State<FinishScreen> {
                               ),
                               if (p != null)
                                 Text(
-                                  'was ${describeResult(ex.kind, p.weight, p.reps, p.seconds)}',
+                                  tr('was {0}', [
+                                    describeResult(
+                                      ex.kind,
+                                      p.weight,
+                                      p.reps,
+                                      p.seconds,
+                                    ),
+                                  ]),
                                   style: const TextStyle(
                                     color: C.text3,
                                     fontSize: 12,
@@ -305,7 +323,7 @@ class _FinishScreenState extends State<FinishScreen> {
                 child: FilledButton.icon(
                   onPressed: _save,
                   icon: const Icon(Icons.check_rounded, size: 28),
-                  label: Text('SAVE WORKOUT', style: disp(26, spacing: 2)),
+                  label: Text(tr('SAVE WORKOUT'), style: disp(26, spacing: 2)),
                 ),
               ),
               const SizedBox(height: 8),
@@ -314,16 +332,16 @@ class _FinishScreenState extends State<FinishScreen> {
                   final nav = Navigator.of(context);
                   if (await confirm(
                     context,
-                    'Discard workout?',
-                    'Nothing from this workout will be saved.',
-                    ok: 'Discard',
+                    tr('Discard workout?'),
+                    tr('Nothing from this workout will be saved.'),
+                    ok: tr('Discard'),
                     danger: true,
                   )) {
                     st.discardActive();
                     nav.popUntil((r) => r.isFirst);
                   }
                 },
-                child: const Text('Discard', style: TextStyle(color: C.text3)),
+                child: Text(tr('Discard'), style: TextStyle(color: C.text3)),
               ),
             ],
           ),

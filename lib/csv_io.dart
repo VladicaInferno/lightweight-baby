@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'food/meal.dart';
 import 'models.dart';
 import 'store.dart';
 
@@ -41,6 +44,10 @@ class CsvIO {
     'watch_id',
     'watch_source',
     'source',
+    // added in app v1.3 (food log)
+    'protein_g',
+    'fat_g',
+    'carbs_g',
   ];
 
   // ----------------------------------------------------------------- export
@@ -135,6 +142,21 @@ class CsvIO {
         'record': 'bodyweight',
         'date': dateKey(b.date),
         'weight_kg': b.kg,
+      });
+    }
+    for (final m in st.meals) {
+      rows.add({
+        'record': 'meal',
+        'id': m.id,
+        'date': m.time.toIso8601String(),
+        'name': m.name,
+        'flag': m.type.name,
+        'calories': m.kcal.round(),
+        'protein_g': m.protein,
+        'fat_g': m.fat,
+        'carbs_g': m.carbs,
+        'source': m.source,
+        'value': jsonEncode(m.toJson()),
       });
     }
     st.settings.toJson().forEach((k, v) {
@@ -397,6 +419,42 @@ class CsvIO {
     }
     st.bodyWeights.sort((a, b) => a.date.compareTo(b.date));
 
+    // meals (photos themselves are not in the CSV)
+    for (final m in recs.where((m) => g(m, 'record') == 'meal')) {
+      final id = g(m, 'id');
+      if (id.isEmpty) continue;
+      Meal? meal;
+      try {
+        meal = Meal.fromJson(
+          Map<String, dynamic>.from(jsonDecode(g(m, 'value')) as Map),
+        );
+      } catch (_) {
+        final t = DateTime.tryParse(g(m, 'date'));
+        if (t == null) continue;
+        meal = Meal(
+          id: id,
+          time: t,
+          type: mealTypeFrom(g(m, 'flag')),
+          name: g(m, 'name'),
+          kcal: gd(m, 'calories') ?? 0,
+          protein: gd(m, 'protein_g') ?? 0,
+          fat: gd(m, 'fat_g') ?? 0,
+          carbs: gd(m, 'carbs_g') ?? 0,
+          source: g(m, 'source').isEmpty ? 'manual' : g(m, 'source'),
+        );
+      }
+      final old = st.meals.where((x) => x.id == meal!.id).firstOrNull;
+      // keep the photo of this phone, if it has one
+      if (old != null) {
+        meal.photo ??= old.photo;
+        meal.photoDrive ??= old.photoDrive;
+      }
+      st.meals.removeWhere((x) => x.id == meal!.id);
+      st.meals.add(meal);
+      res.meals++;
+    }
+    st.meals.sort((a, b) => a.time.compareTo(b.time));
+
     // settings
     final sj = st.settings.toJson();
     for (final m in recs.where((m) => g(m, 'record') == 'setting')) {
@@ -444,10 +502,10 @@ class CsvIO {
 
 class ImportResult {
   final int format;
-  int exercises = 0, plans = 0, sessions = 0, bodyWeights = 0;
+  int exercises = 0, plans = 0, sessions = 0, bodyWeights = 0, meals = 0;
   ImportResult(this.format);
 
   @override
   String toString() =>
-      '$sessions workouts, $plans plans, $bodyWeights weigh-ins, $exercises custom exercises';
+      '$sessions workouts, $plans plans, $bodyWeights weigh-ins, $meals meals, $exercises custom exercises';
 }

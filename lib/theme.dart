@@ -25,7 +25,13 @@ TextStyle disp(double size, {Color color = C.text, double spacing = 1}) =>
       color: color,
       letterSpacing: spacing,
       height: 1.0,
+      fontFamilyFallback: displayFallback,
+      fontVariations: displayVariations,
     );
+
+/// Bebas Neue has no Cyrillic: Ukrainian letters fall back to Oswald.
+const displayFallback = ['Oswald'];
+const displayVariations = [FontVariation('wght', 500)];
 
 ThemeData buildTheme() {
   final scheme = const ColorScheme.dark(
@@ -60,6 +66,8 @@ ThemeData buildTheme() {
       centerTitle: false,
       titleTextStyle: TextStyle(
         fontFamily: display,
+        fontFamilyFallback: displayFallback,
+        fontVariations: displayVariations,
         fontSize: 30,
         letterSpacing: 1.5,
         color: C.text,

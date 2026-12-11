@@ -7,21 +7,22 @@ import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../l10n.dart';
 
 String _ago(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'just now';
-  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-  if (d.inHours < 24) return '${d.inHours} h ago';
+  if (d.inMinutes < 1) return tr('just now');
+  if (d.inMinutes < 60) return tr('{0} min ago', [d.inMinutes]);
+  if (d.inHours < 24) return tr('{0} h ago', [d.inHours]);
   return DateFormat('d MMM, HH:mm').format(t);
 }
 
 String watchSummary(WatchWorkout w) => [
-  '${w.durationMin} min',
-  if (w.activeKcal != null) '${w.activeKcal} kcal',
-  if (w.totalKcal != null) '${w.totalKcal} total',
+  '${w.durationMin} ${tr('min')}',
+  if (w.activeKcal != null) '${w.activeKcal} ${tr('kcal')}',
+  if (w.totalKcal != null) tr('{0} total', [w.totalKcal]),
   if (w.avgHr != null) '♥ ${w.avgHr}',
-  if (w.maxHr != null) 'max ${w.maxHr}',
+  if (w.maxHr != null) tr('max {0}', [w.maxHr]),
 ].join(' · ');
 
 class _Spinner extends StatelessWidget {
@@ -49,9 +50,11 @@ class HealthConnectCard extends StatelessWidget {
           children.add(
             ListTile(
               leading: const Icon(Icons.watch),
-              title: const Text('Connect Health Connect'),
-              subtitle: const Text(
-                'Calories, heart rate and time from your watch (Mi Fitness, Galaxy Watch, Pixel Watch…) are added to your workouts automatically. Read only.',
+              title: Text(tr('Connect Health Connect')),
+              subtitle: Text(
+                tr(
+                  'Calories, heart rate and time from your watch (Mi Fitness, Galaxy Watch, Pixel Watch…) are added to your workouts automatically. Read only.',
+                ),
                 style: TextStyle(color: C.text3),
               ),
               trailing: hs.busy ? const _Spinner() : null,
@@ -63,7 +66,9 @@ class HealthConnectCard extends StatelessWidget {
                         toast(
                           context,
                           err ??
-                              'Connected. ${hs.recent.length} watch workouts found',
+                              tr('Connected. {0} watch workouts found', [
+                                hs.recent.length,
+                              ]),
                         );
                       }
                     },
@@ -72,18 +77,21 @@ class HealthConnectCard extends StatelessWidget {
         } else {
           final unl = hs.unlinkedStrength.length;
           final status = hs.busy
-              ? 'Syncing…'
+              ? tr('Syncing…')
               : hs.lastError ??
                     (hs.lastSync != null
-                        ? 'Synced ${_ago(hs.lastSync!)} · ${hs.recent.length} watch workouts (30 d)'
-                        : 'Not synced yet');
+                        ? tr('Synced {0} · {1} watch workouts (30 d)', [
+                            _ago(hs.lastSync!),
+                            hs.recent.length,
+                          ])
+                        : tr('Not synced yet'));
           children.addAll([
             ListTile(
               leading: Icon(
                 hs.lastError != null ? Icons.watch_off_outlined : Icons.watch,
                 color: hs.lastError != null ? C.red : null,
               ),
-              title: const Text('Health Connect connected'),
+              title: Text(tr('Health Connect connected')),
               subtitle: Text(
                 status,
                 style: TextStyle(color: hs.lastError != null ? C.red : C.text3),
@@ -92,7 +100,7 @@ class HealthConnectCard extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.sync),
-              title: const Text('Sync now'),
+              title: Text(tr('Sync now')),
               onTap: hs.busy
                   ? null
                   : () async {
@@ -100,18 +108,21 @@ class HealthConnectCard extends StatelessWidget {
                       if (context.mounted) {
                         toast(
                           context,
-                          err ?? '${hs.recent.length} watch workouts checked',
+                          err ??
+                              tr('{0} watch workouts checked', [
+                                hs.recent.length,
+                              ]),
                         );
                       }
                     },
             ),
             ListTile(
               leading: const Icon(Icons.history),
-              title: const Text('Watch workouts'),
+              title: Text(tr('Watch workouts')),
               subtitle: Text(
                 unl == 0
-                    ? 'All strength workouts are linked'
-                    : '$unl not linked to a workout – import or link',
+                    ? tr('All strength workouts are linked')
+                    : tr('{0} not linked to a workout – import or link', [unl]),
                 style: TextStyle(color: unl == 0 ? C.text3 : C.red),
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -122,9 +133,9 @@ class HealthConnectCard extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.verified_user_outlined),
-              title: const Text('Permissions'),
-              subtitle: const Text(
-                'Exercise, heart rate, active and total calories',
+              title: Text(tr('Permissions')),
+              subtitle: Text(
+                tr('Exercise, heart rate, active and total calories'),
                 style: TextStyle(color: C.text3),
               ),
               onTap: () async {
@@ -134,17 +145,19 @@ class HealthConnectCard extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.link_off),
-              title: const Text('Turn off'),
-              subtitle: const Text(
-                'Data already added to workouts stays',
+              title: Text(tr('Turn off')),
+              subtitle: Text(
+                tr('Data already added to workouts stays'),
                 style: TextStyle(color: C.text3),
               ),
               onTap: () async {
                 if (await confirm(
                   context,
-                  'Turn off Health Connect?',
-                  'The app stops reading watch workouts. To remove the permission, open Health Connect.',
-                  ok: 'Turn off',
+                  tr('Turn off Health Connect?'),
+                  tr(
+                    'The app stops reading watch workouts. To remove the permission, open Health Connect.',
+                  ),
+                  ok: tr('Turn off'),
                 )) {
                   hs.disconnect();
                 }
@@ -182,7 +195,7 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
     final hs = HealthSync.instance;
     final st = AppStore.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('WATCH WORKOUTS')),
+      appBar: AppBar(title: Text(tr('WATCH WORKOUTS'))),
       body: ListenableBuilder(
         listenable: Listenable.merge([hs, st]),
         builder: (context, _) {
@@ -193,7 +206,10 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
                 child: hs.busy
                     ? const CircularProgressIndicator()
                     : Text(
-                        hs.lastError ?? 'No watch workouts in Health Connect yet.\n\nIn Mi Fitness: Profile → Health Connect (or Third-party data) → turn on sync.',
+                        hs.lastError ??
+                            tr(
+                              'No watch workouts in Health Connect yet.\n\nIn Mi Fitness: Profile → Health Connect (or Third-party data) → turn on sync.',
+                            ),
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: C.text2),
                       ),
@@ -207,10 +223,12 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
                 child: Text(
-                  'Workouts are linked by time automatically. A watch workout without an app workout can be imported (time, calories, heart rate; no sets) or linked by hand.',
+                  tr(
+                    'Workouts are linked by time automatically. A watch workout without an app workout can be imported (time, calories, heart rate; no sets) or linked by hand.',
+                  ),
                   style: TextStyle(color: C.text3, fontSize: 12),
                 ),
               ),
@@ -259,8 +277,8 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
                 Expanded(
                   child: Text(
                     s.fromWatch
-                        ? 'Imported as a workout'
-                        : 'Linked to ${s.dayName}',
+                        ? tr('Imported as a workout')
+                        : tr('Linked to {0}', [s.dayName]),
                     style: const TextStyle(color: C.green),
                   ),
                 ),
@@ -272,10 +290,10 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Import'),
+                    label: Text(tr('Import')),
                     onPressed: () {
                       importWatchWorkout(st, w);
-                      toast(context, 'Imported as a workout');
+                      toast(context, tr('Imported as a workout'));
                     },
                   ),
                 ),
@@ -283,12 +301,12 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.link, size: 18),
-                    label: const Text('Link to…'),
+                    label: Text(tr('Link to…')),
                     onPressed: () async {
                       final target = await _pickSession(context, w);
                       if (target != null) {
                         linkByHand(st, target, w);
-                        if (context.mounted) toast(context, 'Linked');
+                        if (context.mounted) toast(context, tr('Linked'));
                       }
                     },
                   ),
@@ -312,17 +330,17 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
       backgroundColor: C.card,
       builder: (ctx) => SafeArea(
         child: list.isEmpty
-            ? const Padding(
+            ? Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('No workouts in the app yet'),
+                child: Text(tr('No workouts in the app yet')),
               )
             : ListView(
                 shrinkWrap: true,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(16),
                     child: Text(
-                      'Link to which workout?',
+                      tr('Link to which workout?'),
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -357,8 +375,16 @@ class WatchLinkTile extends StatelessWidget {
     if (s.watchId == null && !hs.enabled) return const SizedBox.shrink();
     final w = hs.recent.where((x) => x.id == s.watchId).firstOrNull;
     final text = s.watchId != null
-        ? 'From ${w?.sourceLabel ?? WatchWorkout(id: '', start: s.start, end: s.start, source: s.watchSource ?? '').sourceLabel} via Health Connect'
-        : 'No watch workout linked yet';
+        ? tr('From {0} via Health Connect', [
+            w?.sourceLabel ??
+                WatchWorkout(
+                  id: '',
+                  start: s.start,
+                  end: s.start,
+                  source: s.watchSource ?? '',
+                ).sourceLabel,
+          ])
+        : tr('No watch workout linked yet');
     return Material(
       color: C.card,
       borderRadius: BorderRadius.circular(16),
@@ -382,7 +408,7 @@ class WatchLinkTile extends StatelessWidget {
                     );
                   }
                 },
-                child: const Text('Find'),
+                child: Text(tr('Find')),
               )
             : null,
       ),

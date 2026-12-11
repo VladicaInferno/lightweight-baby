@@ -1,19 +1,24 @@
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'cloud/drive_backup.dart';
 import 'health/health_sync.dart';
 import 'notifications.dart';
 import 'screens/body_weight.dart';
+import 'screens/food.dart';
 import 'screens/home.dart';
 import 'screens/progress.dart';
 import 'screens/settings.dart';
 import 'screens/splash.dart';
 import 'store.dart';
 import 'theme.dart';
+import 'l10n.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  initializeDateFormatting();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
@@ -32,13 +37,24 @@ class LightweightBabyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Lightweight Baby',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      darkTheme: buildTheme(),
-      themeMode: ThemeMode.dark,
-      home: const SplashGate(),
+    // Rebuilds when the language changes in Settings.
+    return ListenableBuilder(
+      listenable: AppStore.instance,
+      builder: (context, _) {
+        final lang = AppStore.instance.settings.language;
+        Intl.defaultLocale = dateLocale;
+        return MaterialApp(
+          title: 'Lightweight Baby',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          darkTheme: buildTheme(),
+          themeMode: ThemeMode.dark,
+          locale: Locale(lang),
+          supportedLocales: const [Locale('en'), Locale('uk')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: const SplashGate(),
+        );
+      },
     );
   }
 }
@@ -118,7 +134,7 @@ class _HomeShellState extends State<HomeShell> {
   void _onWeighIn() {
     if (!Reminders.openWeighIn.value || !mounted) return;
     Reminders.openWeighIn.value = false;
-    setState(() => _tab = 2);
+    setState(() => _tab = 3);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) logBodyWeight(context);
     });
@@ -140,6 +156,8 @@ class _HomeShellState extends State<HomeShell> {
             // ignore: prefer_const_constructors
             ProgressScreen(),
             // ignore: prefer_const_constructors
+            FoodScreen(),
+            // ignore: prefer_const_constructors
             BodyWeightScreen(),
             // ignore: prefer_const_constructors
             SettingsScreen(),
@@ -148,26 +166,31 @@ class _HomeShellState extends State<HomeShell> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
+          destinations: [
             NavigationDestination(
               icon: Icon(Icons.fitness_center_outlined),
               selectedIcon: Icon(Icons.fitness_center),
-              label: 'Train',
+              label: tr('Train'),
             ),
             NavigationDestination(
               icon: Icon(Icons.insights_outlined),
               selectedIcon: Icon(Icons.insights),
-              label: 'Progress',
+              label: tr('Progress'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.restaurant_outlined),
+              selectedIcon: Icon(Icons.restaurant),
+              label: tr('Food'),
             ),
             NavigationDestination(
               icon: Icon(Icons.monitor_weight_outlined),
               selectedIcon: Icon(Icons.monitor_weight),
-              label: 'Body',
+              label: tr('Body'),
             ),
             NavigationDestination(
               icon: Icon(Icons.tune_outlined),
               selectedIcon: Icon(Icons.tune),
-              label: 'Settings',
+              label: appLang == 'uk' ? 'Опції' : 'Settings',
             ),
           ],
         ),

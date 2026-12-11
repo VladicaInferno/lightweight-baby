@@ -4,9 +4,13 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lightweight_baby/food/meal.dart';
 import 'package:lightweight_baby/main.dart';
 import 'package:lightweight_baby/models.dart';
 import 'package:lightweight_baby/screens/finish.dart';
+import 'package:lightweight_baby/screens/food.dart';
+import 'package:lightweight_baby/screens/food_setup.dart';
+import 'package:lightweight_baby/screens/meal_edit.dart';
 import 'package:lightweight_baby/screens/home.dart';
 import 'package:lightweight_baby/screens/plans.dart';
 import 'package:lightweight_baby/screens/progress.dart';
@@ -40,6 +44,7 @@ void main() {
     ]);
     await _font('MaterialIcons', ['$mf/MaterialIcons-Regular.otf']);
     await _font('BebasNeue', ['assets/fonts/BebasNeue-Regular.ttf']);
+    await _font('Oswald', ['assets/fonts/Oswald.ttf']);
   });
 
   Future<void> seedData() async {
@@ -80,6 +85,54 @@ void main() {
       final kg = 86.0 - (60 - d) * 0.03 + ((d * 7) % 5 - 2) * 0.25;
       st.setBodyWeight(now.subtract(Duration(days: d)), (kg * 10).round() / 10);
     }
+    // food log
+    st.settings
+      ..sex = 'male'
+      ..birthYear = 1995
+      ..heightCm = 182
+      ..goal = 'cut'
+      ..goalRateG = 400
+      ..healthConnect = true;
+    final today = dateOnly(now);
+    const menu = [
+      ('Oatmeal with banana and whey', 540.0, 38.0, 12.0, 72.0, 8),
+      ('Buckwheat with chicken breast', 690.0, 58.0, 14.0, 78.0, 13),
+      ('Greek yogurt with berries', 210.0, 18.0, 5.0, 24.0, 16),
+      ('Salmon, rice and salad', 760.0, 44.0, 28.0, 80.0, 20),
+    ];
+    for (var d = 8; d >= 0; d--) {
+      final day = today.subtract(Duration(days: d));
+      st.dayEnergy[dateKey(day)] = DayEnergy(
+        date: day,
+        activeKcal: d == 0 ? 410 : 520 + (d * 37) % 260,
+        steps: d == 0 ? 6240 : 7000 + (d * 911) % 5000,
+      );
+      for (final (i, (name, k, p, f, c, h)) in menu.indexed) {
+        if (d == 0 && i == 3) continue;
+        final t = day.add(Duration(hours: h, minutes: 10 + i * 7));
+        st.meals.add(
+          Meal(
+            id: 'meal_${d}_$i',
+            time: t,
+            type: mealTypeFor(t),
+            name: name,
+            kcal: k + (d % 3) * 40,
+            protein: p,
+            fat: f,
+            carbs: c,
+            source: i == 2 ? 'text' : 'photo',
+            model: 'claude-haiku-5-5',
+            confidence: 'medium',
+            aiNote: 'Cooking oil is not visible; assumed 1 tsp.',
+            items: [
+              FoodItem(name: name.split(' ').first, grams: 200, kcal: k * 0.6),
+              FoodItem(name: 'Other', grams: 120, kcal: k * 0.4),
+            ],
+          ),
+        );
+      }
+    }
+    st.meals.sort((a, b) => a.time.compareTo(b.time));
   }
 
   Future<void> shot(
@@ -182,5 +235,30 @@ void main() {
       },
     );
     await shot(tester, const HomeScreen(), '13_home_resume');
+    st.discardActive();
+    await shot(tester, const FoodScreen(), '14_food');
+    await shot(
+      tester,
+      MealEditScreen(meal: st.meals.last, isNew: false),
+      '15_meal',
+    );
+    await shot(tester, const NutritionProfileScreen(), '16_profile');
+    // Ukrainian
+    st.settings.language = 'uk';
+    await shot(tester, const HomeShell(), '17_uk_home');
+    await shot(tester, const FoodScreen(), '18_uk_food');
+    st.startSession(st.activePlan!, 0);
+    st.active!.currentIndex = 1;
+    await shot(tester, WorkoutScreen(key: UniqueKey()), '19_uk_workout');
+    st.discardActive();
+    await shot(
+      tester,
+      const HomeShell(),
+      '20_uk_settings',
+      act: () async {
+        await tester.tap(find.text('Опції'));
+      },
+    );
+    st.settings.language = 'en';
   });
 }
