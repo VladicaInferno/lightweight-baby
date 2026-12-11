@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lightweight_baby/food/meal.dart';
 import 'package:lightweight_baby/main.dart';
 import 'package:lightweight_baby/models.dart';
+import 'package:lightweight_baby/seed.dart';
 import 'package:lightweight_baby/screens/finish.dart';
 import 'package:lightweight_baby/screens/food.dart';
 import 'package:lightweight_baby/screens/food_setup.dart';
@@ -54,6 +55,12 @@ void main() {
       dir: dir,
       libraryJson: File('assets/exercises.json').readAsStringSync(),
     );
+    st.plans = [buildSeedPlan(withWeights: true)];
+    // tips are covered by guide_shots_test; keep these screens clean
+    st.settings.seenHints = [
+      for (final h in ['train', 'workout', 'progress', 'food', 'body', 'plans'])
+        h,
+    ];
     final p = st.activePlan!;
     final now = DateTime.now();
     // 9 past workouts with slow progression

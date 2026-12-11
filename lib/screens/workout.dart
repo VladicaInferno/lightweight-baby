@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../models.dart';
+import '../onboarding/hints.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -36,6 +37,40 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     if (st.settings.keepScreenOn) WakelockPlus.enable().catchError((_) {});
+    if (!Hints.seen(Hints.workout)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showHintSheet(
+          context,
+          id: Hints.workout,
+          title: tr('Workout mode'),
+          points: [
+            (
+              Icons.history,
+              tr('LAST TIME shows your previous result for this exercise.'),
+            ),
+            (
+              Icons.add_circle_outline,
+              tr(
+                'Set the weight with +2 / +2.5 / +5 (tap the number to type it) and reps with the arrows.',
+              ),
+            ),
+            (
+              Icons.local_fire_department_outlined,
+              tr(
+                'Warm-up cards are just a hint. Log only the working set, then DONE · NEXT.',
+              ),
+            ),
+            (
+              Icons.swipe,
+              tr(
+                'Swipe to jump between exercises, the list icon shows them all. At the end enter duration and calories.',
+              ),
+            ),
+          ],
+        );
+      });
+    }
   }
 
   @override

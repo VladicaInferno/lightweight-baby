@@ -502,6 +502,72 @@ const uk = <String, String>{
   'Google Drive backup is not set up in this build':
       'Резервне копіювання в Google Drive не налаштоване в цій збірці',
   'Sign-in canceled.': 'Вхід скасовано.',
+  // v1.4 onboarding and tips
+  'TIP': 'ПОРАДА',
+  'Got it': 'Зрозуміло',
+  'My plan': 'Мій план',
+  "LET'S GO": 'ПОЇХАЛИ',
+  'CHOOSE BACKUP FILE': 'ОБРАТИ ФАЙЛ БЕКАПУ',
+  'NEXT': 'ДАЛІ',
+  'Finish and open Settings': 'Завершити й відкрити Опції',
+  'Your strength log: plans, working weights, body weight and food. Everything stays on your phone, no account needed.': 'Твій силовий щоденник: плани, робочі ваги, вага тіла й харчування. Усе зберігається на телефоні, акаунт не потрібен.',
+  'HOW IT WORKS': 'ЯК ЦЕ ПРАЦЮЄ',
+  'Plan with days A, B, C': 'План із днями A, B, C',
+  'Any number of days. The app always offers the next day in order, A → B → C → A, whatever weekday it is.': 'Скільки завгодно днів. Застосунок завжди пропонує наступний день по черзі, A → B → C → A, незалежно від дня тижня.',
+  'One working set': 'Один робочий підхід',
+  'For each exercise you log the weight and reps of your working set. Two warm-up sets are suggested as a hint.': 'Для кожної вправи записуєш вагу й повтори робочого підходу. Два розминкові підходи підказуються автоматично.',
+  'Beat last time': 'Побий минулий раз',
+  'Next session shows your previous result. Add weight with +2 / +2.5 / +5 kg and adjust reps with the arrows.': 'Наступного разу видно попередній результат. Додавай вагу кнопками +2 / +2.5 / +5 кг, а повтори стрілками.',
+  'Body weight and food': 'Вага тіла й харчування',
+  'Log your weight daily and see the 7-day average. Snap a meal photo to estimate calories (needs your own Claude API key).': 'Записуй вагу щодня й дивись середнє за 7 днів. Сфотографуй їжу, щоб оцінити калорії (потрібен власний ключ Claude API).',
+  'YOUR PLAN': 'ТВІЙ ПЛАН',
+  'Manage plans from the list icon on the Train tab or in Settings → Plans. Edit days, add exercises from the library, set the starting weight and reps.': 'Плани відкриваються іконкою списку на вкладці Тренування або в Опції → Плани. Редагуй дні, додавай вправи з бібліотеки, задавай стартову вагу й повтори.',
+  'HOW DO YOU START?': 'З ЧОГО ПОЧНЕМО?',
+  'Sample plan': 'Готовий план',
+  'Full body A/B/C, 3 days, ~11 exercises each. Weights are empty: your first workout sets them. Edit anything later.': 'Full body A/B/C, 3 дні, ~11 вправ у кожному. Ваги порожні: їх задасть перше тренування. Усе можна змінити пізніше.',
+  'Build my own': 'Скласти свій',
+  'Start with an empty plan and pick exercises from the library.':
+      'Почати з порожнього плану й обрати вправи з бібліотеки.',
+  'Restore a backup': 'Відновити бекап',
+  'Backup imported.': 'Бекап імпортовано.',
+  'Moving from another phone? Pick a Lightweight Baby CSV backup.':
+      'Переходиш з іншого телефона? Обери CSV-бекап Lightweight Baby.',
+  'OPTIONAL EXTRAS': 'ДОДАТКОВО',
+  'All of these can be set up now or later in Settings.':
+      'Усе це можна налаштувати зараз або пізніше в Опціях.',
+  "Today's body weight": 'Вага сьогодні',
+  'Starts your weight chart.': 'Перша точка на графіку ваги.',
+  'A notification every morning at the time you choose.':
+      'Сповіщення щоранку в обраний час.',
+  'Food profile': 'Профіль харчування',
+  'Height, age and goal for your daily calorie target.':
+      'Зріст, вік і ціль для денної норми калорій.',
+  'Fill in': 'Заповнити',
+  'Smartwatch workouts': 'Тренування з годинника',
+  'Settings → Smartwatch: reads calories and heart rate from {0}.':
+      'Опції → Смарт-годинник: читає калорії й пульс із {0}.',
+  'Settings → Google Drive: automatic backup to your own Drive.':
+      'Опції → Google Drive: автоматичний бекап на твій Google Диск.',
+  'Meal photo calories': 'Калорії за фото їжі',
+  'Settings → Food AI: paste your own Anthropic API key (about \$0.001 per photo).': 'Опції → Food AI: встав власний ключ Anthropic API (близько \$0.001 за фото).',
+  'Add a meal with a photo or a short text like "buckwheat 200 g, 2 eggs". Claude estimates calories and macros, you can correct everything. Needs your own Anthropic API key in Settings → Food AI.': 'Додай прийом їжі фото або коротким текстом, наприклад «гречка 200 г, 2 яйця». Claude оцінить калорії й БЖВ, усе можна виправити. Потрібен власний ключ Anthropic API в Опції → Food AI.',
+  'Workout mode': 'Режим тренування',
+  'LAST TIME shows your previous result for this exercise.':
+      'МИНУЛОГО РАЗУ показує твій попередній результат у цій вправі.',
+  'Set the weight with +2 / +2.5 / +5 (tap the number to type it) and reps with the arrows.': 'Вагу змінюй кнопками +2 / +2.5 / +5 (або торкнись числа, щоб ввести), повтори стрілками.',
+  'Warm-up cards are just a hint. Log only the working set, then DONE · NEXT.': 'Розминкові картки лише підказка. Записуй тільки робочий підхід і тисни ДАЛІ.',
+  'Swipe to jump between exercises, the list icon shows them all. At the end enter duration and calories.': 'Гортай, щоб перейти між вправами, іконка списку показує всі. Наприкінці введи тривалість і калорії.',
+  'The plan marked ACTIVE is used on the Train tab. Tap a plan to edit days and exercises, set starting weight and reps, or reorder by dragging.': 'План з позначкою АКТИВНИЙ використовується на вкладці Тренування. Торкнись плану, щоб редагувати дні й вправи, задати стартову вагу й повтори або змінити порядок перетягуванням.',
+  'Each exercise shows your best working weight and its trend. Tap one for the full chart and history. The Workouts tab lists every session.': 'Для кожної вправи видно найкращу робочу вагу та тренд. Торкнись вправи, щоб побачити графік та історію. На вкладці Тренування всі сесії.',
+  'Help': 'Довідка',
+  'Show welcome again': 'Показати вступ знову',
+  'The intro from the first start': 'Вступ з першого запуску',
+  'Show tips again': 'Показати поради знову',
+  'Tip cards on each screen': 'Картки з порадами на кожному екрані',
+  'Tips will show again': 'Поради з’являться знову',
+  'Lightweight Baby v1.4.0': 'Lightweight Baby v1.4.0',
+  'Weigh in every morning, same conditions. Daily numbers jump around, so watch the 7-day average line. Turn on the reminder in Settings.': 'Зважуйся щоранку в однакових умовах. Щоденні цифри стрибають, тож дивись на лінію середнього за 7 днів. Нагадування вмикається в Опціях.',
+  'Tap START WORKOUT to begin the next day of your plan. Days go in order A → B → C and repeat. The list icon at the top opens your plans.': 'Тисни ПОЧАТИ ТРЕНУВАННЯ, щоб почати наступний день плану. Дні йдуть по черзі A → B → C і повторюються. Іконка списку вгорі відкриває плани.',
 };
 
 /// Built-in exercise names by exercise id.

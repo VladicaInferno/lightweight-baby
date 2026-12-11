@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chart.dart';
+import '../onboarding/hints.dart';
 import '../models.dart';
 import '../notifications.dart';
 import '../store.dart';
@@ -179,6 +180,14 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
         children: [
+          HintCard(
+            id: Hints.body,
+            icon: Icons.monitor_weight_outlined,
+            title: tr('Body'),
+            text: tr(
+              'Weigh in every morning, same conditions. Daily numbers jump around, so watch the 7-day average line. Turn on the reminder in Settings.',
+            ),
+          ),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(

@@ -176,4 +176,46 @@ void main() {
     expect(Plan.letter(25), 'Z');
     expect(Plan.letter(26), 'AA');
   });
+
+  test(
+    'first run: welcome pending, sample plan has no personal weights',
+    () async {
+      final st = await fresh();
+      expect(st.settings.onboarded, isFalse);
+      expect(st.settings.seenHints, isEmpty);
+      for (final d in st.activePlan!.days) {
+        for (final it in d.items) {
+          // only "0 extra kg" on bodyweight moves, no real kg
+          expect(
+            it.weight == null || it.weight == 0,
+            isTrue,
+            reason: it.exerciseId,
+          );
+        }
+      }
+    },
+  );
+
+  test('data saved before v1.4 skips the welcome', () {
+    final old = AppSettings.fromJson({'reminderOn': true, 'language': 'uk'});
+    expect(old.onboarded, isTrue);
+    final s = AppSettings.fromJson(AppSettings(seenHints: ['train']).toJson());
+    expect(s.onboarded, isFalse);
+    expect(s.seenHints, ['train']);
+  });
+
+  test('tips and welcome state are not part of the CSV backup', () async {
+    final st = await fresh();
+    st.settings
+      ..onboarded = true
+      ..seenHints = ['train', 'food'];
+    final csv = CsvIO.export(st);
+    expect(csv.contains('seenHints'), isFalse);
+    expect(csv.contains('onboarded'), isFalse);
+    st.settings
+      ..onboarded = false
+      ..seenHints = [];
+    CsvIO.import(st, csv);
+    expect(st.settings.onboarded, isFalse);
+  });
 }
