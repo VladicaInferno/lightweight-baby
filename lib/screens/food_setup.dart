@@ -6,6 +6,7 @@ import '../food/nutrition.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../health/health_sync.dart';
 import '../l10n.dart';
 
 /// Asks for the Claude API key. Returns true when a working key is saved.
@@ -240,8 +241,9 @@ class _NutritionProfileState extends State<NutritionProfileScreen> {
                 padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
                 child: Text(
                   tr(
-                    'Used only when there is no watch data in Health Connect. '
+                    'Used only when there is no watch data in {0}. '
                     'With the watch the app counts resting energy + active calories it measured.',
+                    [HealthSync.healthName],
                   ),
                   style: TextStyle(color: C.text3, fontSize: 12),
                 ),

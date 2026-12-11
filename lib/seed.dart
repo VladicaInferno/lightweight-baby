@@ -1,6 +1,8 @@
 import 'models.dart';
 
-/// The user's current full-body program, preloaded as an example plan.
+/// A full-body A/B/C program, preloaded as an example plan.
+/// The weights are the author's own; new users get the plan without them
+/// (see [buildSeedPlan]) so the first workout starts from their own numbers.
 /// Tuple: exerciseId, weight (kg, extra weight for bodyweight moves), reps, sets, seconds.
 const _program = <String, List<(String, double?, int?, int, int?)>>{
   'Day A — Power & Density': [
@@ -44,7 +46,7 @@ const _program = <String, List<(String, double?, int?, int, int?)>>{
   ],
 };
 
-Plan buildSeedPlan() {
+Plan buildSeedPlan({bool withWeights = false}) {
   final plan = Plan(id: 'plan_fullbody_abc', name: 'Full Body A/B/C');
   var di = 0;
   _program.forEach((dayName, items) {
@@ -55,7 +57,8 @@ Plan buildSeedPlan() {
         PlanItem(
           id: 'item_seed_${di}_$ii',
           exerciseId: ex,
-          weight: w,
+          // keep 0 (= no extra weight on bodyweight moves), drop real kg
+          weight: withWeights || w == 0 ? w : null,
           reps: r,
           sets: s,
           seconds: sec,

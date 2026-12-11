@@ -11,28 +11,41 @@ import 'watch_match.dart';
 import '../l10n.dart';
 
 /// Reads workouts (calories, heart rate) that watch apps such as Mi Fitness
-/// write to Android Health Connect, and links them to the app's workouts.
-/// Read-only: the app never writes to Health Connect.
+/// write to Android Health Connect (Apple Health / HealthKit on iOS), and
+/// links them to the app's workouts. Read-only: the app never writes there.
+///
+/// On iOS a sideloaded build (AltStore / SideStore with a free Apple ID) may
+/// be signed without the HealthKit entitlement; then [connect] fails with a
+/// clear message and the user keeps entering duration / calories by hand.
 class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
   HealthSync._();
   static final HealthSync instance = HealthSync._();
 
-  static const _types = [
+  static List<HealthDataType> get _types => [
     HealthDataType.WORKOUT,
     HealthDataType.ACTIVE_ENERGY_BURNED,
-    HealthDataType.TOTAL_CALORIES_BURNED,
+    // HealthKit has no "total calories" type (it is active + basal).
+    if (!Platform.isIOS) HealthDataType.TOTAL_CALORIES_BURNED,
     HealthDataType.HEART_RATE,
     HealthDataType.STEPS,
     HealthDataType.BASAL_ENERGY_BURNED,
   ];
-  static const _read = [
-    HealthDataAccess.READ,
-    HealthDataAccess.READ,
-    HealthDataAccess.READ,
-    HealthDataAccess.READ,
-    HealthDataAccess.READ,
-    HealthDataAccess.READ,
+  static List<HealthDataAccess> get _read => [
+    for (final _ in _types) HealthDataAccess.READ,
   ];
+
+  /// Name of the phone's health store, for UI texts.
+  static String get healthName =>
+      Platform.isIOS ? 'Apple Health' : 'Health Connect';
+
+  /// How to get watch data into [healthName].
+  static String get watchAppHint => Platform.isIOS
+      ? tr(
+          'In Mi Fitness (or your watch app): Profile → Apple Health → turn on sync.',
+        )
+      : tr(
+          'In Mi Fitness: Profile → Health Connect (or Third-party data) → turn on sync.',
+        );
 
   final Health _h = Health();
   bool _configured = false;
@@ -52,7 +65,7 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
   List<WatchWorkout> recent = [];
 
   bool get enabled => AppStore.instance.settings.healthConnect;
-  bool get supported => Platform.isAndroid;
+  bool get supported => Platform.isAndroid || Platform.isIOS;
 
   List<WatchWorkout> get unlinkedStrength =>
       unlinked(AppStore.instance, recent).where((w) => w.isStrength).toList();
@@ -106,32 +119,44 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Asks for Health Connect read access. Returns an error text or null.
   Future<String?> connect() async {
-    if (!supported) return tr('Health Connect is Android only');
+    if (!supported)
+      return tr('{0} is not supported on this device', [healthName]);
     try {
       await _ensure();
-      sdkStatus = await _h.getHealthConnectSdkStatus();
-      if (sdkStatus ==
-          HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
-        await _h.installHealthConnect();
-        return tr('Install or update Health Connect, then try again');
-      }
-      if (sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
-        return tr('Health Connect is not available on this phone');
-      }
-      final ok = await _h.requestAuthorization(_types, permissions: _read);
-      if (!ok) {
-        return tr(
-          'Permission not granted. Allow "Exercise", "Heart rate" and calories for Lightweight Baby in Health Connect',
-        );
-      }
-      // Older than 30 days needs one more permission (optional).
-      try {
-        if (await _h.isHealthDataHistoryAvailable() &&
-            !await _h.isHealthDataHistoryAuthorized()) {
-          await _h.requestHealthDataHistoryAuthorization();
+      if (Platform.isIOS) {
+        bool ok;
+        try {
+          ok = await _h.requestAuthorization(_types, permissions: _read);
+        } catch (e) {
+          debugPrint('HealthKit: $e');
+          ok = false;
         }
-      } catch (e) {
-        debugPrint('History permission: $e');
+        if (!ok) return tr(_iosUnavailable);
+      } else {
+        sdkStatus = await _h.getHealthConnectSdkStatus();
+        if (sdkStatus ==
+            HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
+          await _h.installHealthConnect();
+          return tr('Install or update Health Connect, then try again');
+        }
+        if (sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
+          return tr('Health Connect is not available on this phone');
+        }
+        final ok = await _h.requestAuthorization(_types, permissions: _read);
+        if (!ok) {
+          return tr(
+            'Permission not granted. Allow "Exercise", "Heart rate" and calories for Lightweight Baby in Health Connect',
+          );
+        }
+        // Older than 30 days needs one more permission (optional).
+        try {
+          if (await _h.isHealthDataHistoryAvailable() &&
+              !await _h.isHealthDataHistoryAuthorized()) {
+            await _h.requestHealthDataHistoryAuthorization();
+          }
+        } catch (e) {
+          debugPrint('History permission: $e');
+        }
       }
       AppStore.instance.settings.healthConnect = true;
       AppStore.instance.changed();
@@ -142,11 +167,16 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
       }
       return await sync(days: 60);
     } catch (e) {
-      return tr('Health Connect: {0}', [e]);
+      return tr('{0}: {1}', [healthName, e]);
     } finally {
       notifyListeners();
     }
   }
+
+  static const _iosUnavailable =
+      'Apple Health is not available in this install. Apps installed with '
+      'AltStore / SideStore and a free Apple ID often cannot use HealthKit. '
+      'Enter duration and calories by hand after the workout.';
 
   void disconnect() {
     AppStore.instance.settings.healthConnect = false;
@@ -175,8 +205,10 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
         [HealthDataType.WORKOUT],
         permissions: [HealthDataAccess.READ],
       );
-      if (granted != true) {
-        lastError = tr('No access to Health Connect. Tap "Permissions"');
+      // iOS never tells whether read access was granted (null): just read,
+      // a refused type simply returns nothing.
+      if (Platform.isIOS ? granted == false : granted != true) {
+        lastError = tr('No access to {0}. Tap "Permissions"', [healthName]);
         return lastError;
       }
       final now = DateTime.now();
@@ -215,14 +247,14 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
           HealthDataAccess.READ,
         ],
       );
-      energyPermMissing = ok != true;
+      energyPermMissing = Platform.isIOS ? ok == false : ok != true;
       final list = await readDayEnergy(days);
       AppStore.instance.putDayEnergy(list);
       lastEnergySync = DateTime.now();
       return null;
     } catch (e) {
       debugPrint('energy sync: $e');
-      return tr('Health Connect: {0}', [e]);
+      return tr('{0}: {1}', [healthName, e]);
     } finally {
       if (!inner) notifyListeners();
     }
@@ -275,9 +307,18 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
     final (active, activeSrc) = await perDay(
       HealthDataType.ACTIVE_ENERGY_BURNED,
     );
-    final (total, totalSrc) = await perDay(
-      HealthDataType.TOTAL_CALORIES_BURNED,
-    );
+    Map<String, int> total;
+    Map<String, String> totalSrc;
+    if (Platform.isIOS) {
+      // HealthKit: total = active + resting energy of the day.
+      final (basal, basalSrc) = await perDay(
+        HealthDataType.BASAL_ENERGY_BURNED,
+      );
+      total = {for (final k in basal.keys) k: basal[k]! + (active[k] ?? 0)};
+      totalSrc = basalSrc;
+    } else {
+      (total, totalSrc) = await perDay(HealthDataType.TOTAL_CALORIES_BURNED);
+    }
 
     int? bmr;
     try {
@@ -404,7 +445,7 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
       debugPrint('active kcal: $e');
     }
     total = v.totalEnergyBurned;
-    if (total == null || total == 0) {
+    if ((total == null || total == 0) && !Platform.isIOS) {
       try {
         final kcal = await _h.getHealthDataFromTypes(
           types: const [HealthDataType.TOTAL_CALORIES_BURNED],

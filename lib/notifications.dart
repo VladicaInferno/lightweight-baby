@@ -28,8 +28,14 @@ class Reminders {
       debugPrint('Timezone init failed: $e');
     }
     const android = AndroidInitializationSettings('@drawable/ic_stat_lwb');
+    // iOS: ask for permission only when the reminder is switched on.
+    const darwin = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
     await _plugin.initialize(
-      settings: const InitializationSettings(android: android),
+      settings: const InitializationSettings(android: android, iOS: darwin),
       onDidReceiveNotificationResponse: (r) {
         if (r.payload == 'weigh_in') openWeighIn.value = true;
       },
@@ -47,8 +53,19 @@ class Reminders {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  static IOSFlutterLocalNotificationsPlugin? get _ios => _plugin
+      .resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin
+      >();
+
   /// Returns false if the user refused notification permission.
   static Future<bool> requestPermission() async {
+    await init();
+    final ios = _ios;
+    if (ios != null) {
+      final ok = await ios.requestPermissions(alert: true, sound: true);
+      return ok ?? false;
+    }
     final granted = await _android?.requestNotificationsPermission();
     return granted ?? true;
   }
@@ -81,6 +98,7 @@ class Reminders {
           priority: Priority.high,
           color: Color(0xFFE10600),
         ),
+        iOS: DarwinNotificationDetails(presentSound: true),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,

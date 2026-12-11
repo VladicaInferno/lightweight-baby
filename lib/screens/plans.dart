@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
+import '../onboarding/hints.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -46,6 +47,14 @@ class PlansScreen extends StatelessWidget {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                 children: [
+                  HintCard(
+                    id: Hints.plans,
+                    icon: Icons.view_list_rounded,
+                    title: tr('Plans'),
+                    text: tr(
+                      'The plan marked ACTIVE is used on the Train tab. Tap a plan to edit days and exercises, set starting weight and reps, or reorder by dragging.',
+                    ),
+                  ),
                   for (final p in st.plans)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),

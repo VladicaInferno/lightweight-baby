@@ -1,0 +1,4 @@
+// iOS OAuth client of the Google Cloud project (Drive backup).
+// The CI build overwrites this file from the repository variable
+// IOS_GOOGLE_CLIENT_ID. Empty = Drive backup is switched off on iOS.
+GOOGLE_REVERSED_CLIENT_ID = com.lightweightbaby.noclient

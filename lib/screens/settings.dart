@@ -11,6 +11,8 @@ import 'package:share_plus/share_plus.dart';
 import '../cloud/drive_backup.dart';
 import '../csv_io.dart';
 import '../notifications.dart';
+import '../onboarding/hints.dart';
+import '../onboarding/welcome.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -56,39 +58,6 @@ class SettingsScreen extends StatelessWidget {
       );
     } catch (e) {
       if (context.mounted) toast(context, tr('Share failed: {0}', [e]));
-    }
-  }
-
-  Future<void> _import(BuildContext context) async {
-    try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['csv', 'txt'],
-        dialogTitle: tr('Choose a Lightweight Baby CSV'),
-      );
-      if (files.isEmpty) return;
-      final text = utf8.decode(
-        await files.first.xFile.readAsBytes(),
-        allowMalformed: true,
-      );
-      if (!context.mounted) return;
-      final go = await confirm(
-        context,
-        tr('Import backup?'),
-        tr(
-          'Data from the file is merged with what is on this phone. Entries with the same id are replaced by the file version.',
-        ),
-        ok: tr('Import'),
-      );
-      if (!go) return;
-      final r = CsvIO.import(AppStore.instance, text);
-      final s = AppStore.instance.settings;
-      if (s.reminderOn) {
-        Reminders.schedule(s.reminderHour, s.reminderMinute).catchError((_) {});
-      }
-      if (context.mounted) toast(context, tr('Imported: {0}', [r]));
-    } catch (e) {
-      if (context.mounted) toast(context, tr('Import failed: {0}', [e]));
     }
   }
 
@@ -243,14 +212,46 @@ class SettingsScreen extends StatelessWidget {
                 tr('Merge a backup into this phone'),
                 style: TextStyle(color: C.text3),
               ),
-              onTap: () => _import(context),
+              onTap: () => importBackup(context),
+            ),
+          ]),
+          SectionTitle(tr('Help')),
+          _group([
+            ListTile(
+              leading: const Icon(Icons.waving_hand_outlined),
+              title: Text(tr('Show welcome again')),
+              subtitle: Text(
+                tr('The intro from the first start'),
+                style: const TextStyle(color: C.text3),
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (ctx) => WelcomeFlow(
+                    replay: true,
+                    onDone: () => Navigator.pop(ctx),
+                  ),
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.lightbulb_outline),
+              title: Text(tr('Show tips again')),
+              subtitle: Text(
+                tr('Tip cards on each screen'),
+                style: const TextStyle(color: C.text3),
+              ),
+              onTap: () {
+                Hints.resetAll();
+                toast(context, tr('Tips will show again'));
+              },
             ),
           ]),
           SectionTitle(tr('About')),
           _group([
             ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text(tr('Lightweight Baby v1.3.1')),
+              title: Text(tr('Lightweight Baby v1.4.0')),
               subtitle: Text(
                 tr(
                   'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder. Meal photos are sent to the Claude API (Anthropic) only when you ask for an estimate.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',
@@ -301,7 +302,18 @@ class DriveBackupCard extends StatelessWidget {
       listenable: db,
       builder: (context, _) {
         final children = <Widget>[];
-        if (!db.connected) {
+        if (!DriveBackup.available) {
+          children.add(
+            ListTile(
+              leading: const Icon(Icons.cloud_off),
+              title: Text(tr('Not available in this build')),
+              subtitle: Text(
+                tr('Use "Export to file (CSV)" below to keep a backup.'),
+                style: const TextStyle(color: C.text3),
+              ),
+            ),
+          );
+        } else if (!db.connected) {
           children.add(
             ListTile(
               leading: const Icon(Icons.add_to_drive),
@@ -418,4 +430,40 @@ class _Spinner extends StatelessWidget {
     height: 20,
     child: CircularProgressIndicator(strokeWidth: 2),
   );
+}
+
+/// Picks a CSV backup and merges it into this phone. True if imported.
+Future<bool> importBackup(BuildContext context) async {
+  try {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['csv', 'txt'],
+      dialogTitle: tr('Choose a Lightweight Baby CSV'),
+    );
+    if (files.isEmpty) return false;
+    final text = utf8.decode(
+      await files.first.xFile.readAsBytes(),
+      allowMalformed: true,
+    );
+    if (!context.mounted) return false;
+    final go = await confirm(
+      context,
+      tr('Import backup?'),
+      tr(
+        'Data from the file is merged with what is on this phone. Entries with the same id are replaced by the file version.',
+      ),
+      ok: tr('Import'),
+    );
+    if (!go) return false;
+    final r = CsvIO.import(AppStore.instance, text);
+    final s = AppStore.instance.settings;
+    if (s.reminderOn) {
+      Reminders.schedule(s.reminderHour, s.reminderMinute).catchError((_) {});
+    }
+    if (context.mounted) toast(context, tr('Imported: {0}', [r]));
+    return true;
+  } catch (e) {
+    if (context.mounted) toast(context, tr('Import failed: {0}', [e]));
+    return false;
+  }
 }

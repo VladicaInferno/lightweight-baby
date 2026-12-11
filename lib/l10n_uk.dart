@@ -85,7 +85,7 @@ const uk = <String, String>{
   'Claude sees no food here. Try another photo.':
       'Claude не бачить тут їжі. Спробуй інше фото.',
   'Connect Google Drive': 'Підключити Google Диск',
-  'Connect Health Connect': 'Підключити Health Connect',
+  'Connect {0}': 'Підключити {0}',
   'Connected. Backup uploaded': 'Підключено. Бекап завантажено',
   'Connected. {0} watch workouts found':
       'Підключено. Знайдено тренувань з годинника: {0}',
@@ -186,12 +186,12 @@ const uk = <String, String>{
   'Forearms': 'Передпліччя',
   'Forecast': 'Прогноз',
   'From your watch (optional)': 'З годинника (необов’язково)',
-  'From {0} via Health Connect': 'З {0} через Health Connect',
+  'From {0} via {1}': 'З {0} через {1}',
   'From {0}: {1}, {2}': 'З {0}: {1}, {2}',
   'Gain {0} kg per week ({1} kcal/day surplus)':
       'Набирати {0} кг на тиждень (профіцит {1} ккал/день)',
   'Get a push every morning': 'Сповіщення щоранку',
-  'Get from Health Connect': 'Взяти з Health Connect',
+  'Get from {0}': 'Взяти з {0}',
   'Glutes': 'Сідниці',
   'Goal': 'Ціль',
   'Google Drive API is not enabled in the Google Cloud project':
@@ -202,12 +202,12 @@ const uk = <String, String>{
   'Google sign-in failed: {0}': 'Вхід у Google не вдався: {0}',
   'HOW TO': 'ЯК ВИКОНУВАТИ',
   'Hard training 6–7 days a week': 'Важкі тренування 6–7 днів на тиждень',
-  'Health Connect connected': 'Health Connect підключено',
+  '{0} connected': '{0} підключено',
   'Health Connect is Android only': 'Health Connect працює лише на Android',
   'Health Connect is not available on this phone':
       'Health Connect недоступний на цьому телефоні',
-  'Health Connect needs two more permissions for the daily balance.':
-      'Для балансу дня Health Connect потрібні ще два дозволи.',
+  '{0} needs two more permissions for the daily balance.':
+      'Для балансу дня {0} потрібні ще два дозволи.',
   'Health Connect: {0}': 'Health Connect: {0}',
   'Height': 'Зріст',
   'History': 'Історія',
@@ -290,7 +290,8 @@ const uk = <String, String>{
   'No plans yet': 'Планів ще немає',
   'No watch workout found yet': 'Тренування з годинника ще не знайдено',
   'No watch workout linked yet': 'Тренування з годинника ще не прив’язано',
-  'No watch workouts in Health Connect yet.\n\nIn Mi Fitness: Profile → Health Connect (or Third-party data) → turn on sync.': 'У Health Connect ще немає тренувань з годинника.\n\nУ Mi Fitness: Профіль → Health Connect (або Дані сторонніх сервісів) → увімкни синхронізацію.',
+  'No watch workouts in {0} yet.': 'У {0} ще немає тренувань з годинника.',
+  'In Mi Fitness: Profile → Health Connect (or Third-party data) → turn on sync.': 'У Mi Fitness: Профіль → Health Connect (або Дані сторонніх сервісів) → увімкни синхронізацію.',
   'No workouts in the app yet': 'У застосунку ще немає тренувань',
   'No workouts yet. Go lift!': 'Тренувань ще немає. Час тягати залізо!',
   'Not enough credit. Top up at console.anthropic.com → Billing.':
@@ -387,7 +388,7 @@ const uk = <String, String>{
   'The API key is not valid. Check it in Settings.':
       'Ключ API недійсний. Перевір його в Налаштуваннях.',
   'The answer was cut off. Try again.': 'Відповідь обірвалася. Спробуй ще раз.',
-  'The app stops reading watch workouts. To remove the permission, open Health Connect.': 'Застосунок перестане читати тренування з годинника. Щоб забрати дозвіл, відкрий Health Connect.',
+  'The app stops reading watch workouts. To remove the permission, open {0}.': 'Застосунок перестане читати тренування з годинника. Щоб забрати дозвіл, відкрий {0}.',
   'The plan will be removed. Your workout history stays.':
       'План буде видалено. Історія тренувань залишиться.',
   'The scale agrees with your food log.':
@@ -410,9 +411,9 @@ const uk = <String, String>{
   'Trend': 'Тренд',
   'Triceps': 'Трицепс',
   'Turn off': 'Вимкнути',
-  'Turn off Health Connect?': 'Вимкнути Health Connect?',
+  'Turn off {0}?': 'Вимкнути {0}?',
   'Uploading…': 'Завантаження…',
-  'Used only when there is no watch data in Health Connect. With the watch the app counts resting energy + active calories it measured.': 'Використовується, лише коли в Health Connect немає даних з годинника. З годинником застосунок рахує базовий обмін + виміряні активні калорії.',
+  'Used only when there is no watch data in {0}. With the watch the app counts resting energy + active calories it measured.': 'Використовується, лише коли в {0} немає даних з годинника. З годинником застосунок рахує базовий обмін + виміряні активні калорії.',
   'Very active': 'Дуже активна',
   'Volume': 'Об’єм',
   'WARM-UP 1': 'РОЗМИНКА 1',
@@ -424,7 +425,7 @@ const uk = <String, String>{
   'Watch average of the last week, or BMR × activity':
       'Середнє з годинника за тиждень, або BMR × активність',
   'Watch workout': 'Тренування з годинника',
-  'Watch workout not in Health Connect yet. Stop it on the watch and let Mi Fitness sync – the app adds the numbers later by itself.': 'Тренування з годинника ще немає в Health Connect. Зупини його на годиннику й дай Mi Fitness синхронізуватися – застосунок додасть цифри пізніше сам.',
+  'Watch workout not in {0} yet. Stop it on the watch and let Mi Fitness sync – the app adds the numbers later by itself.': 'Тренування з годинника ще немає в {0}. Зупини його на годиннику й дай Mi Fitness синхронізуватися – застосунок додасть цифри пізніше сам.',
   'Watch workouts': 'Тренування з годинника',
   'Weigh in 3+ times / week': 'Зважуйся 3+ рази на тиждень',
   'Weigh-in reminder': 'Нагадування про зважування',
@@ -487,6 +488,86 @@ const uk = <String, String>{
   '{0} weigh-ins, 3 weeks': 'Зважувань: {0}, 3 тижні',
   '{0} · {1} sets': '{0} · {1} підх.',
   '{0} · {1}/{2} done': '{0} · виконано {1}/{2}',
+  // iOS / platform name ({0} = Health Connect or Apple Health)
+  '{0} is not supported on this device':
+      '{0} не підтримується на цьому пристрої',
+  '{0}: {1}': '{0}: {1}',
+  'No access to {0}. Tap "Permissions"':
+      'Немає доступу до {0}. Натисни «Дозволи»',
+  'In Mi Fitness (or your watch app): Profile → Apple Health → turn on sync.': 'У Mi Fitness (або застосунку годинника): Профіль → Apple Health → увімкни синхронізацію.',
+  'Apple Health is not available in this install. Apps installed with AltStore / SideStore and a free Apple ID often cannot use HealthKit. Enter duration and calories by hand after the workout.': 'Apple Health недоступний у цій установці. Застосунки, встановлені через AltStore / SideStore з безкоштовним Apple ID, часто не мають доступу до HealthKit. Вводь тривалість і калорії вручну після тренування.',
+  'Not available in this build': 'Недоступно в цій збірці',
+  'Use "Export to file (CSV)" below to keep a backup.':
+      'Для резервної копії використовуй «Експорт у файл (CSV)» нижче.',
+  'Google Drive backup is not set up in this build':
+      'Резервне копіювання в Google Drive не налаштоване в цій збірці',
+  'Sign-in canceled.': 'Вхід скасовано.',
+  // v1.4 onboarding and tips
+  'TIP': 'ПОРАДА',
+  'Got it': 'Зрозуміло',
+  'My plan': 'Мій план',
+  "LET'S GO": 'ПОЇХАЛИ',
+  'CHOOSE BACKUP FILE': 'ОБРАТИ ФАЙЛ БЕКАПУ',
+  'NEXT': 'ДАЛІ',
+  'Finish and open Settings': 'Завершити й відкрити Опції',
+  'Your strength log: plans, working weights, body weight and food. Everything stays on your phone, no account needed.': 'Твій силовий щоденник: плани, робочі ваги, вага тіла й харчування. Усе зберігається на телефоні, акаунт не потрібен.',
+  'HOW IT WORKS': 'ЯК ЦЕ ПРАЦЮЄ',
+  'Plan with days A, B, C': 'План із днями A, B, C',
+  'Any number of days. The app always offers the next day in order, A → B → C → A, whatever weekday it is.': 'Скільки завгодно днів. Застосунок завжди пропонує наступний день по черзі, A → B → C → A, незалежно від дня тижня.',
+  'One working set': 'Один робочий підхід',
+  'For each exercise you log the weight and reps of your working set. Two warm-up sets are suggested as a hint.': 'Для кожної вправи записуєш вагу й повтори робочого підходу. Два розминкові підходи підказуються автоматично.',
+  'Beat last time': 'Побий минулий раз',
+  'Next session shows your previous result. Add weight with +2 / +2.5 / +5 kg and adjust reps with the arrows.': 'Наступного разу видно попередній результат. Додавай вагу кнопками +2 / +2.5 / +5 кг, а повтори стрілками.',
+  'Body weight and food': 'Вага тіла й харчування',
+  'Log your weight daily and see the 7-day average. Snap a meal photo to estimate calories (needs your own Claude API key).': 'Записуй вагу щодня й дивись середнє за 7 днів. Сфотографуй їжу, щоб оцінити калорії (потрібен власний ключ Claude API).',
+  'YOUR PLAN': 'ТВІЙ ПЛАН',
+  'Manage plans from the list icon on the Train tab or in Settings → Plans. Edit days, add exercises from the library, set the starting weight and reps.': 'Плани відкриваються іконкою списку на вкладці Тренування або в Опції → Плани. Редагуй дні, додавай вправи з бібліотеки, задавай стартову вагу й повтори.',
+  'HOW DO YOU START?': 'З ЧОГО ПОЧНЕМО?',
+  'Sample plan': 'Готовий план',
+  'Full body A/B/C, 3 days, ~11 exercises each. Weights are empty: your first workout sets them. Edit anything later.': 'Full body A/B/C, 3 дні, ~11 вправ у кожному. Ваги порожні: їх задасть перше тренування. Усе можна змінити пізніше.',
+  'Build my own': 'Скласти свій',
+  'Start with an empty plan and pick exercises from the library.':
+      'Почати з порожнього плану й обрати вправи з бібліотеки.',
+  'Restore a backup': 'Відновити бекап',
+  'Backup imported.': 'Бекап імпортовано.',
+  'Moving from another phone? Pick a Lightweight Baby CSV backup.':
+      'Переходиш з іншого телефона? Обери CSV-бекап Lightweight Baby.',
+  'OPTIONAL EXTRAS': 'ДОДАТКОВО',
+  'All of these can be set up now or later in Settings.':
+      'Усе це можна налаштувати зараз або пізніше в Опціях.',
+  "Today's body weight": 'Вага сьогодні',
+  'Starts your weight chart.': 'Перша точка на графіку ваги.',
+  'A notification every morning at the time you choose.':
+      'Сповіщення щоранку в обраний час.',
+  'Food profile': 'Профіль харчування',
+  'Height, age and goal for your daily calorie target.':
+      'Зріст, вік і ціль для денної норми калорій.',
+  'Fill in': 'Заповнити',
+  'Smartwatch workouts': 'Тренування з годинника',
+  'Settings → Smartwatch: reads calories and heart rate from {0}.':
+      'Опції → Смарт-годинник: читає калорії й пульс із {0}.',
+  'Settings → Google Drive: automatic backup to your own Drive.':
+      'Опції → Google Drive: автоматичний бекап на твій Google Диск.',
+  'Meal photo calories': 'Калорії за фото їжі',
+  'Settings → Food AI: paste your own Anthropic API key (about \$0.001 per photo).': 'Опції → Food AI: встав власний ключ Anthropic API (близько \$0.001 за фото).',
+  'Add a meal with a photo or a short text like "buckwheat 200 g, 2 eggs". Claude estimates calories and macros, you can correct everything. Needs your own Anthropic API key in Settings → Food AI.': 'Додай прийом їжі фото або коротким текстом, наприклад «гречка 200 г, 2 яйця». Claude оцінить калорії й БЖВ, усе можна виправити. Потрібен власний ключ Anthropic API в Опції → Food AI.',
+  'Workout mode': 'Режим тренування',
+  'LAST TIME shows your previous result for this exercise.':
+      'МИНУЛОГО РАЗУ показує твій попередній результат у цій вправі.',
+  'Set the weight with +2 / +2.5 / +5 (tap the number to type it) and reps with the arrows.': 'Вагу змінюй кнопками +2 / +2.5 / +5 (або торкнись числа, щоб ввести), повтори стрілками.',
+  'Warm-up cards are just a hint. Log only the working set, then DONE · NEXT.': 'Розминкові картки лише підказка. Записуй тільки робочий підхід і тисни ДАЛІ.',
+  'Swipe to jump between exercises, the list icon shows them all. At the end enter duration and calories.': 'Гортай, щоб перейти між вправами, іконка списку показує всі. Наприкінці введи тривалість і калорії.',
+  'The plan marked ACTIVE is used on the Train tab. Tap a plan to edit days and exercises, set starting weight and reps, or reorder by dragging.': 'План з позначкою АКТИВНИЙ використовується на вкладці Тренування. Торкнись плану, щоб редагувати дні й вправи, задати стартову вагу й повтори або змінити порядок перетягуванням.',
+  'Each exercise shows your best working weight and its trend. Tap one for the full chart and history. The Workouts tab lists every session.': 'Для кожної вправи видно найкращу робочу вагу та тренд. Торкнись вправи, щоб побачити графік та історію. На вкладці Тренування всі сесії.',
+  'Help': 'Довідка',
+  'Show welcome again': 'Показати вступ знову',
+  'The intro from the first start': 'Вступ з першого запуску',
+  'Show tips again': 'Показати поради знову',
+  'Tip cards on each screen': 'Картки з порадами на кожному екрані',
+  'Tips will show again': 'Поради з’являться знову',
+  'Lightweight Baby v1.4.0': 'Lightweight Baby v1.4.0',
+  'Weigh in every morning, same conditions. Daily numbers jump around, so watch the 7-day average line. Turn on the reminder in Settings.': 'Зважуйся щоранку в однакових умовах. Щоденні цифри стрибають, тож дивись на лінію середнього за 7 днів. Нагадування вмикається в Опціях.',
+  'Tap START WORKOUT to begin the next day of your plan. Days go in order A → B → C and repeat. The list icon at the top opens your plans.': 'Тисни ПОЧАТИ ТРЕНУВАННЯ, щоб почати наступний день плану. Дні йдуть по черзі A → B → C і повторюються. Іконка списку вгорі відкриває плани.',
 };
 
 /// Built-in exercise names by exercise id.

@@ -18,7 +18,11 @@ import '../l10n.dart';
 /// Uses only the `drive.file` scope: the app can see and change only the files
 /// it created itself (the "Lightweight Baby" folder), nothing else in Drive.
 /// No server and no client secret: Android authorizes the app by its package
-/// name + signing certificate (registered once in Google Cloud).
+/// name + signing certificate (registered once in Google Cloud). iOS uses an
+/// iOS OAuth client id, passed at build time with
+/// `--dart-define=IOS_GOOGLE_CLIENT_ID=...` (its reversed form is the URL
+/// scheme in ios/Flutter/GoogleSignIn.xcconfig). Without it the feature is
+/// switched off on iOS.
 ///
 /// When it runs (if connected and auto backup is on):
 ///  * ~20 s after any change, but never in the middle of a workout
@@ -34,6 +38,10 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
   static const _folderMime = 'application/vnd.google-apps.folder';
   static const _api = 'https://www.googleapis.com/drive/v3';
   static const _upload = 'https://www.googleapis.com/upload/drive/v3';
+  static const iosClientId = String.fromEnvironment('IOS_GOOGLE_CLIENT_ID');
+
+  /// False on an iOS build made without a Google client id.
+  static bool get available => !Platform.isIOS || iosClientId.isNotEmpty;
 
   // persisted state
   bool connected = false;
@@ -72,7 +80,11 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
       debugPrint('drive_backup.json unreadable: $e');
     }
     try {
-      await GoogleSignIn.instance.initialize();
+      if (available) {
+        await GoogleSignIn.instance.initialize(
+          clientId: Platform.isIOS ? iosClientId : null,
+        );
+      }
     } catch (e) {
       debugPrint('GoogleSignIn init failed: $e');
     }
@@ -142,6 +154,8 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
   /// Interactive: shows the Google account picker and the consent screen.
   /// Returns null on success, or an error message.
   Future<String?> connect() async {
+    if (!available)
+      return tr('Google Drive backup is not set up in this build');
     try {
       final authz = await GoogleSignIn.instance.authorizationClient
           .authorizeScopes(scopes);
@@ -156,8 +170,10 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
       return err;
     } on GoogleSignInException catch (e) {
       final msg = e.code == GoogleSignInExceptionCode.canceled
-          ? 'Sign-in canceled. If you picked an account and still see this, '
-                'the Google Cloud setup (package name / SHA-1) does not match.'
+          ? (Platform.isIOS
+                ? tr('Sign-in canceled.')
+                : 'Sign-in canceled. If you picked an account and still see this, '
+                      'the Google Cloud setup (package name / SHA-1) does not match.')
           : 'Google sign-in failed: ${e.code.name} ${e.description ?? ''}';
       return msg;
     } catch (e) {
