@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:lightweight_baby/food/meal.dart';
 import 'package:lightweight_baby/main.dart';
 import 'package:lightweight_baby/onboarding/hints.dart';
@@ -38,6 +39,7 @@ Future<void> _font(String family, List<String> paths) async {
 }
 
 void main() {
+  setUpAll(() => initializeDateFormatting());
   const mf = '/opt/flutter/bin/cache/artifacts/material_fonts';
   final enabled = Platform.environment.containsKey('GUIDE_SHOTS');
   setUpAll(() async {

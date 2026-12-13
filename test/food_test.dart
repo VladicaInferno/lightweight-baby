@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lightweight_baby/cloud/analysis_export.dart';
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lightweight_baby/store.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting());
   TestWidgetsFlutterBinding.ensureInitialized();
   final lib = File('assets/exercises.json').readAsStringSync();
 

@@ -29,3 +29,16 @@ DateFormat df(String pattern) => DateFormat(pattern, dateLocale);
 /// Exercise name in the app language (custom exercises keep their name).
 String exName(Exercise e) =>
     appLang == 'uk' && !e.custom ? (ukExercises[e.id] ?? e.name) : e.name;
+
+/// Names the user can edit (plan, training day, watch workout) are shown
+/// translated only when they are still the app's own default text, such as
+/// the starter plan's day names or a watch workout type; anything the user
+/// typed is shown as is.
+String trName(String s) {
+  if (appLang != 'uk') return s;
+  final t = uk[s];
+  if (t != null) return t;
+  final m = RegExp(r'^(.*) \((.*)\)$').firstMatch(s);
+  if (m != null && uk[m[1]!] != null) return '${uk[m[1]!]} (${m[2]})';
+  return s;
+}

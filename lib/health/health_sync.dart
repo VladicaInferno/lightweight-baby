@@ -7,12 +7,15 @@ import 'package:health/health.dart';
 import '../food/meal.dart';
 import '../models.dart';
 import '../store.dart';
+import 'health_reader.dart';
 import 'watch_match.dart';
 import '../l10n.dart';
 
 /// Reads workouts (calories, heart rate) that watch apps such as Mi Fitness
 /// write to Android Health Connect (Apple Health / HealthKit on iOS), and
-/// links them to the app's workouts. Read-only: the app never writes there.
+/// links them to the app's workouts. Since v1.5 it also reads sleep, steps,
+/// distance, heart, body and food data for the Google Drive export.
+/// Read-only: the app never writes there.
 ///
 /// On iOS a sideloaded build (AltStore / SideStore with a free Apple ID) may
 /// be signed without the HealthKit entitlement; then [connect] fails with a
@@ -29,6 +32,8 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
     HealthDataType.HEART_RATE,
     HealthDataType.STEPS,
     HealthDataType.BASAL_ENERGY_BURNED,
+    // v1.5: sleep, distance, heart, body, water, food (for the Drive export)
+    ...HealthReader.extraTypes,
   ];
   static List<HealthDataAccess> get _read => [
     for (final _ in _types) HealthDataAccess.READ,
@@ -56,6 +61,12 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Steps / resting energy permission (added in v1.3) not granted yet.
   bool energyPermMissing = false;
+
+  /// Sleep, nutrition and the other v1.5 types are not all allowed yet.
+  bool morePermMissing = false;
+
+  /// When sleep, steps, body and food data were last read.
+  DateTime? lastHealthRead;
   DateTime? lastEnergySync;
   HealthConnectSdkStatus? sdkStatus;
   String? lastError;
@@ -142,10 +153,18 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
         if (sdkStatus != HealthConnectSdkStatus.sdkAvailable) {
           return tr('Health Connect is not available on this phone');
         }
-        final ok = await _h.requestAuthorization(_types, permissions: _read);
+        final all = await _h.requestAuthorization(_types, permissions: _read);
+        // Some types may be left off on purpose: only workouts are required.
+        final ok =
+            all ||
+            await _h.hasPermissions(
+                  [HealthDataType.WORKOUT],
+                  permissions: [HealthDataAccess.READ],
+                ) ==
+                true;
         if (!ok) {
           return tr(
-            'Permission not granted. Allow "Exercise", "Heart rate" and calories for Lightweight Baby in Health Connect',
+            'Permission not granted. Allow "Exercise", "Heart rate", calories, sleep and the other data for Lightweight Baby in Health Connect',
           );
         }
         // Older than 30 days needs one more permission (optional).
@@ -214,7 +233,9 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
       final now = DateTime.now();
       recent = await readWorkouts(now.subtract(Duration(days: days)), now);
       linkWatchWorkouts(AppStore.instance, recent);
+      HealthReader.keepWorkouts(AppStore.instance, recent);
       await syncEnergy(days: 14, inner: true);
+      await _readMore(days: days > 14 ? days : 14);
       lastSync = now;
       lastError = null;
       return null;
@@ -225,6 +246,23 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       busy = false;
       notifyListeners();
+    }
+  }
+
+  /// Reads sleep, steps, distance, heart, body, water and other apps' food
+  /// for the Drive export. Types the user did not allow are skipped.
+  Future<void> _readMore({int days = 14}) async {
+    try {
+      final extra = HealthReader.extraTypes;
+      final ok = await _h.hasPermissions(
+        extra,
+        permissions: [for (final _ in extra) HealthDataAccess.READ],
+      );
+      morePermMissing = Platform.isIOS ? ok == false : ok != true;
+      await HealthReader(_h).readAll(AppStore.instance, days: days);
+      lastHealthRead = DateTime.now();
+    } catch (e) {
+      debugPrint('health read: $e');
     }
   }
 

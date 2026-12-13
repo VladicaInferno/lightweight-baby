@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:lightweight_baby/food/meal.dart';
+import 'package:lightweight_baby/health/health_data.dart';
 import 'package:lightweight_baby/main.dart';
 import 'package:lightweight_baby/models.dart';
 import 'package:lightweight_baby/seed.dart';
@@ -35,6 +37,7 @@ Future<void> _font(String family, List<String> paths) async {
 }
 
 void main() {
+  setUpAll(() => initializeDateFormatting());
   const mf = '/opt/flutter/bin/cache/artifacts/material_fonts';
   setUpAll(() async {
     await _font('Roboto', [
@@ -109,6 +112,22 @@ void main() {
     ];
     for (var d = 8; d >= 0; d--) {
       final day = today.subtract(Duration(days: d));
+      st.healthDays[dateKey(day)] = HealthDay(
+        date: day,
+        v: {'steps': 6240.0 + d * 311, 'resting_hr': 57.0 + d % 3},
+        sources: 'Mi Fitness',
+      );
+      final wake = day.add(const Duration(hours: 7, minutes: 20));
+      st.sleeps['sleep_$d'] = SleepNight(
+        id: 'sleep_$d',
+        start: wake.subtract(const Duration(hours: 7, minutes: 45)),
+        end: wake,
+        deepMin: 80,
+        lightMin: 250,
+        remMin: 95,
+        awakeMin: 20,
+        source: 'com.mi.health',
+      );
       st.dayEnergy[dateKey(day)] = DayEnergy(
         date: day,
         activeKcal: d == 0 ? 410 : 520 + (d * 37) % 260,
@@ -266,6 +285,37 @@ void main() {
         await tester.tap(find.text('Опції'));
       },
     );
+    await shot(
+      tester,
+      const HomeShell(),
+      '21_uk_progress',
+      act: () async {
+        await tester.tap(find.text('Прогрес'));
+      },
+    );
+    await shot(
+      tester,
+      const HomeShell(),
+      '22_uk_body',
+      act: () async {
+        await tester.tap(find.text('Тіло'));
+      },
+    );
     st.settings.language = 'en';
+    final jpeg = File('assets/ex/Ab_Roller_0.jpg').readAsBytesSync();
+    await shot(
+      tester,
+      MealEditScreen(
+        meal: Meal(
+          id: 'meal_new',
+          time: DateTime.now(),
+          type: MealType.lunch,
+          source: 'photo',
+        ),
+        isNew: true,
+        newPhoto: jpeg,
+      ),
+      '23_meal_new_photo',
+    );
   });
 }

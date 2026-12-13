@@ -2,12 +2,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:lightweight_baby/main.dart';
 import 'package:lightweight_baby/store.dart';
 import 'package:lightweight_baby/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting());
   testWidgets('Body tab refreshes after logging weight', (tester) async {
     final st = AppStore.instance..resetForTest();
     await tester.runAsync(() async {

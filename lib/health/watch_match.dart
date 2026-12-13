@@ -1,6 +1,19 @@
 import '../models.dart';
 import '../store.dart';
 
+/// Readable name of the app (package) that wrote health data.
+String appLabel(String source) => switch (source) {
+  'com.mi.health' || 'com.xiaomi.wearable' => 'Mi Fitness',
+  'com.google.android.apps.fitness' => 'Google Fit',
+  'com.samsung.android.app.health' ||
+  'com.sec.android.app.shealth' => 'Samsung Health',
+  'com.huawei.health' => 'Huawei Health',
+  'com.garmin.android.apps.connectmobile' => 'Garmin Connect',
+  'com.google.android.apps.healthdata' => 'Health Connect',
+  '' => 'Watch',
+  _ => source,
+};
+
 /// One workout recorded by a watch app (via Health Connect).
 class WatchWorkout {
   final String id;
@@ -27,6 +40,30 @@ class WatchWorkout {
 
   int get durationMin => (end.difference(start).inSeconds / 60).round();
 
+  factory WatchWorkout.fromJson(Map<String, dynamic> j) => WatchWorkout(
+    id: j['id'],
+    start: DateTime.parse(j['start']),
+    end: DateTime.parse(j['end']),
+    type: j['type'] ?? 'OTHER',
+    source: j['source'] ?? '',
+    activeKcal: (j['active'] as num?)?.round(),
+    totalKcal: (j['total'] as num?)?.round(),
+    avgHr: (j['avgHr'] as num?)?.round(),
+    maxHr: (j['maxHr'] as num?)?.round(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'start': start.toIso8601String(),
+    'end': end.toIso8601String(),
+    'type': type,
+    'source': source,
+    'active': activeKcal,
+    'total': totalKcal,
+    'avgHr': avgHr,
+    'maxHr': maxHr,
+  };
+
   bool get isStrength => const {
     'STRENGTH_TRAINING',
     'WEIGHTLIFTING',
@@ -43,17 +80,7 @@ class WatchWorkout {
     return t.isEmpty ? 'Workout' : t[0].toUpperCase() + t.substring(1);
   }
 
-  String get sourceLabel => switch (source) {
-    'com.mi.health' || 'com.xiaomi.wearable' => 'Mi Fitness',
-    'com.google.android.apps.fitness' => 'Google Fit',
-    'com.samsung.android.app.health' ||
-    'com.sec.android.app.shealth' => 'Samsung Health',
-    'com.huawei.health' => 'Huawei Health',
-    'com.garmin.android.apps.connectmobile' => 'Garmin Connect',
-    'com.google.android.apps.healthdata' => 'Health Connect',
-    '' => 'Watch',
-    _ => source,
-  };
+  String get sourceLabel => appLabel(source);
 }
 
 Duration overlap(

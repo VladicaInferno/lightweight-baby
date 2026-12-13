@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../food/food_ai.dart';
@@ -15,8 +14,9 @@ import '../l10n.dart';
 
 enum MealInput { camera, gallery, text, manual }
 
-/// Starts a new meal: takes/picks the photo first, then opens the editor,
-/// which asks Claude right away.
+/// Starts a new meal: takes/picks the photo first, then opens the editor.
+/// Claude is asked only when the user taps Estimate (so a note can be added
+/// first and no tokens are spent on a photo that is then discarded).
 Future<void> addMeal(
   BuildContext context,
   MealInput input, {
@@ -57,12 +57,7 @@ Future<void> addMeal(
   await Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (_) => MealEditScreen(
-        meal: meal,
-        isNew: true,
-        newPhoto: jpeg,
-        autoEstimate: jpeg != null,
-      ),
+      builder: (_) => MealEditScreen(meal: meal, isNew: true, newPhoto: jpeg),
     ),
   );
 }
@@ -280,12 +275,18 @@ class _MealEditScreenState extends State<MealEditScreen> {
     if (mounted) Navigator.pop(context);
   }
 
+  Widget _spinner() => const SizedBox(
+    width: 18,
+    height: 18,
+    child: CircularProgressIndicator(strokeWidth: 2),
+  );
+
   @override
   Widget build(BuildContext context) {
     final textOnly = !_hasPhoto;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isNew ? 'NEW MEAL' : tr('MEAL')),
+        title: Text(widget.isNew ? tr('NEW MEAL') : tr('MEAL')),
         actions: [
           if (!widget.isNew)
             IconButton(
@@ -323,24 +324,41 @@ class _MealEditScreenState extends State<MealEditScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          if (m.source != 'manual' || textOnly)
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _estimate,
-              icon: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_awesome),
-              label: Text(
-                _busy
-                    ? tr('Claude is estimating…')
-                    : (m.model == null
-                          ? tr('Estimate with Claude')
-                          : tr('Re-estimate')),
+          if (m.source != 'manual' || textOnly) ...[
+            if (m.model == null)
+              // First estimate: the main action of the screen. Nothing is
+              // sent to Claude until this is tapped.
+              SizedBox(
+                height: 52,
+                child: FilledButton.icon(
+                  onPressed: _busy ? null : _estimate,
+                  icon: _busy ? _spinner() : const Icon(Icons.auto_awesome),
+                  label: Text(
+                    _busy
+                        ? tr('Claude is estimating…')
+                        : tr('Estimate with Claude'),
+                  ),
+                ),
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _estimate,
+                icon: _busy ? _spinner() : const Icon(Icons.auto_awesome),
+                label: Text(
+                  _busy ? tr('Claude is estimating…') : tr('Re-estimate'),
+                ),
               ),
-            ),
+            if (m.model == null && !_busy && _hasPhoto) ...[
+              const SizedBox(height: 6),
+              Text(
+                tr(
+                  'Add a note if you like, then tap Estimate. Nothing is sent before that.',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: C.text3, fontSize: 12),
+              ),
+            ],
+          ],
           if (_error != null) ...[
             const SizedBox(height: 10),
             Container(
@@ -373,7 +391,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.schedule),
-            title: Text(DateFormat('EEE d MMM, HH:mm').format(m.time)),
+            title: Text(df('EEE d MMM, HH:mm').format(m.time)),
             trailing: const Icon(Icons.edit_outlined, size: 18),
             onTap: _pickTime,
           ),

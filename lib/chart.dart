@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'models.dart';
@@ -56,7 +55,7 @@ class TrendChart extends StatelessWidget {
     }
     final span = maxX - minX;
     final xInterval = math.max(1.0, (span / 4).roundToDouble());
-    final fmt = span > 300 ? DateFormat('MMM yy') : DateFormat('d MMM');
+    final fmt = span > 300 ? df('MMM yy') : df('d MMM');
     final hasTrend = trend != null && trend!.isNotEmpty;
 
     return SizedBox(
@@ -135,7 +134,7 @@ class TrendChart extends StatelessWidget {
                   children: [
                     if (!isTrend)
                       TextSpan(
-                        text: DateFormat('d MMM yyyy').format(d),
+                        text: df('d MMM yyyy').format(d),
                         style: const TextStyle(
                           color: C.text2,
                           fontWeight: FontWeight.w400,

@@ -251,7 +251,7 @@ class SettingsScreen extends StatelessWidget {
           _group([
             ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text(tr('Lightweight Baby v1.4.0')),
+              title: Text(tr('Lightweight Baby v1.5.0')),
               subtitle: Text(
                 tr(
                   'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder. Meal photos are sent to the Claude API (Anthropic) only when you ask for an estimate.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',
@@ -292,7 +292,7 @@ class DriveBackupCard extends StatelessWidget {
     if (d.inMinutes < 1) return tr('just now');
     if (d.inMinutes < 60) return tr('{0} min ago', [d.inMinutes]);
     if (d.inHours < 24) return tr('{0} h ago', [d.inHours]);
-    return DateFormat('d MMM, HH:mm').format(t);
+    return df('d MMM, HH:mm').format(t);
   }
 
   @override

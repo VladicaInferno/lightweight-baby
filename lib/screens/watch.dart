@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../health/health_sync.dart';
@@ -14,7 +13,7 @@ String _ago(DateTime t) {
   if (d.inMinutes < 1) return tr('just now');
   if (d.inMinutes < 60) return tr('{0} min ago', [d.inMinutes]);
   if (d.inHours < 24) return tr('{0} h ago', [d.inHours]);
-  return DateFormat('d MMM, HH:mm').format(t);
+  return df('d MMM, HH:mm').format(t);
 }
 
 String watchSummary(WatchWorkout w) => [
@@ -53,7 +52,7 @@ class HealthConnectCard extends StatelessWidget {
               title: Text(tr('Connect {0}', [HealthSync.healthName])),
               subtitle: Text(
                 tr(
-                  'Calories, heart rate and time from your watch (Mi Fitness, Galaxy Watch, Pixel Watch…) are added to your workouts automatically. Read only.',
+                  'Calories, heart rate and time from your watch (Mi Fitness, Galaxy Watch, Pixel Watch…) are added to your workouts automatically. Sleep, steps, body and food data go to your Google Drive backup. Read only.',
                 ),
                 style: TextStyle(color: C.text3),
               ),
@@ -132,11 +131,39 @@ class HealthConnectCard extends StatelessWidget {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.verified_user_outlined),
-              title: Text(tr('Permissions')),
+              leading: const Icon(Icons.bedtime_outlined),
+              title: Text(tr('Sleep, steps, body & food')),
               subtitle: Text(
-                tr('Exercise, heart rate, active and total calories'),
+                AppStore.instance.healthDays.isEmpty &&
+                        AppStore.instance.sleeps.isEmpty
+                    ? tr('Nothing read yet. Tap "Sync now".')
+                    : tr(
+                        '{0} days · {1} sleep sessions · saved to the Google Drive backup',
+                        [
+                          AppStore.instance.healthDays.length,
+                          AppStore.instance.sleeps.length,
+                        ],
+                      ),
                 style: TextStyle(color: C.text3),
+              ),
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.verified_user_outlined,
+                color: hs.morePermMissing ? C.red : null,
+              ),
+              title: Text(
+                hs.morePermMissing ? tr('Allow more data') : tr('Permissions'),
+              ),
+              subtitle: Text(
+                hs.morePermMissing
+                    ? tr(
+                        'Sleep, distance, heart, body and food are not all allowed yet. Tap and allow all.',
+                      )
+                    : tr(
+                        'Exercise, heart rate, calories, steps, sleep, body, water, food',
+                      ),
+                style: TextStyle(color: hs.morePermMissing ? C.red : C.text3),
               ),
               onTap: () async {
                 final err = await hs.connect();
@@ -256,7 +283,7 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  '${DateFormat('EEE d MMM, HH:mm').format(w.start)} · ${w.typeLabel}',
+                  '${df('EEE d MMM, HH:mm').format(w.start)} · ${trName(w.typeLabel)}',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -346,9 +373,9 @@ class _WatchWorkoutsScreenState extends State<WatchWorkoutsScreen> {
                   ),
                   for (final s in list.take(12))
                     ListTile(
-                      title: Text(s.dayName),
+                      title: Text(trName(s.dayName)),
                       subtitle: Text(
-                        DateFormat('EEE d MMM, HH:mm').format(s.start),
+                        df('EEE d MMM, HH:mm').format(s.start),
                         style: const TextStyle(color: C.text3),
                       ),
                       trailing: s.watchId != null

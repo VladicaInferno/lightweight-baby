@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chart.dart';
+import '../health/health_data.dart';
 import '../onboarding/hints.dart';
 import '../models.dart';
 import '../notifications.dart';
@@ -95,7 +96,7 @@ Future<void> logBodyWeight(
                 label: Text(
                   dateOnly(DateTime.now()) == date
                       ? tr('Today')
-                      : DateFormat('EEE, d MMM yyyy').format(date),
+                      : df('EEE, d MMM yyyy').format(date),
                 ),
               ),
             ],
@@ -175,7 +176,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
         foregroundColor: Colors.white,
         onPressed: () => logBodyWeight(context),
         icon: const Icon(Icons.add),
-        label: Text(today == null ? 'Log today' : tr('Log weight')),
+        label: Text(today == null ? tr('Log today') : tr('Log weight')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
@@ -205,7 +206,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        today != null ? 'TODAY' : tr('LATEST'),
+                        today != null ? tr('TODAY') : tr('LATEST'),
                         style: const TextStyle(
                           color: C.text2,
                           fontSize: 12,
@@ -228,7 +229,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
                       ),
                       if (cur != null)
                         Text(
-                          DateFormat('EEE, d MMM').format(cur.date),
+                          df('EEE, d MMM').format(cur.date),
                           style: const TextStyle(color: C.text3),
                         ),
                     ],
@@ -279,6 +280,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
               ),
             ],
           ),
+          ..._healthTiles(st),
           SectionTitle(tr('Trend')),
           SegmentedButton<_Range>(
             showSelectedIcon: false,
@@ -360,7 +362,7 @@ class _BodyWeightScreenState extends State<BodyWeightScreen> {
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 title: Text('${fmtKg(e.kg)} ${tr('kg')}', style: disp(22)),
                 subtitle: Text(
-                  DateFormat('EEEE, d MMM yyyy').format(e.date),
+                  df('EEEE, d MMM yyyy').format(e.date),
                   style: const TextStyle(color: C.text3),
                 ),
                 trailing: const Icon(
@@ -427,4 +429,54 @@ Future<void> setupReminder(BuildContext context) async {
     if (context.mounted)
       toast(context, tr('Could not schedule reminder: {0}', [e]));
   }
+}
+
+/// Last night's sleep, today's steps and resting heart rate from Health
+/// Connect, when there is any.
+List<Widget> _healthTiles(AppStore st) {
+  final today = dateKey(DateTime.now());
+  final yesterday = dateKey(DateTime.now().subtract(const Duration(days: 1)));
+  SleepNight? night;
+  for (final n in st.sleeps.values) {
+    if (n.inBedMin < 180) continue; // naps
+    if (night == null || n.end.isAfter(night.end)) night = n;
+  }
+  if (night != null &&
+      dateKey(night.day) != today &&
+      dateKey(night.day) != yesterday) {
+    night = null;
+  }
+  final d = st.healthDays[today];
+  final steps = d?.v['steps'];
+  double? rhr;
+  for (final k in [today, yesterday]) {
+    rhr ??= st.healthDays[k]?.v['resting_hr'];
+  }
+  final tiles = <Widget>[
+    if (night != null)
+      StatTile(
+        tr('Sleep'),
+        '${night.sleepMin ~/ 60}:${(night.sleepMin % 60).toString().padLeft(2, '0')}',
+        unit: tr('h'),
+      ),
+    if (steps != null)
+      StatTile(
+        tr('Steps'),
+        NumberFormat.decimalPattern(dateLocale).format(steps.round()),
+      ),
+    if (rhr != null)
+      StatTile(tr('Resting HR'), '${rhr.round()}', unit: tr('bpm')),
+  ];
+  if (tiles.isEmpty) return const [];
+  return [
+    SectionTitle(tr('Today')),
+    Row(
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: tiles[i]),
+        ],
+      ],
+    ),
+  ];
 }

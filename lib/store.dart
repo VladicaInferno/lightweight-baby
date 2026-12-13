@@ -6,6 +6,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
 import 'food/meal.dart';
+import 'health/health_data.dart';
+import 'health/watch_match.dart';
 import 'models.dart';
 import 'seed.dart';
 
@@ -25,6 +27,11 @@ class AppStore extends ChangeNotifier {
   AppSettings settings = AppSettings();
   List<Meal> meals = []; // sorted by time
   Map<String, DayEnergy> dayEnergy = {}; // by dateKey, from Health Connect
+  // More Health Connect data, kept for the Drive export (v1.5).
+  Map<String, HealthDay> healthDays = {}; // by dateKey
+  Map<String, SleepNight> sleeps = {}; // by id
+  Map<String, WatchWorkout> hcWorkouts = {}; // every workout type, by id
+  Map<String, HcFood> hcFoods = {}; // food other apps logged, by id
 
   File? _file;
   Directory? _dir;
@@ -95,6 +102,23 @@ class AppStore extends ChangeNotifier {
             .map((e) => Meal.fromJson(Map<String, dynamic>.from(e)))
             .toList()
           ..sort((a, b) => a.time.compareTo(b.time));
+    healthDays = {};
+    for (final e in (j['healthDays'] as List? ?? [])) {
+      final d = HealthDay.fromJson(Map<String, dynamic>.from(e));
+      healthDays[dateKey(d.date)] = d;
+    }
+    sleeps = {
+      for (final e in (j['sleeps'] as List? ?? []))
+        e['id'] as String: SleepNight.fromJson(Map<String, dynamic>.from(e)),
+    };
+    hcWorkouts = {
+      for (final e in (j['hcWorkouts'] as List? ?? []))
+        e['id'] as String: WatchWorkout.fromJson(Map<String, dynamic>.from(e)),
+    };
+    hcFoods = {
+      for (final e in (j['hcFoods'] as List? ?? []))
+        e['id'] as String: HcFood.fromJson(Map<String, dynamic>.from(e)),
+    };
     dayEnergy = {};
     for (final e in (j['dayEnergy'] as List? ?? [])) {
       final de = DayEnergy.fromJson(Map<String, dynamic>.from(e));
@@ -112,6 +136,10 @@ class AppStore extends ChangeNotifier {
     'settings': settings.toJson(),
     'meals': meals.map((e) => e.toJson()).toList(),
     'dayEnergy': dayEnergy.values.map((e) => e.toJson()).toList(),
+    'healthDays': healthDays.values.map((e) => e.toJson()).toList(),
+    'sleeps': sleeps.values.map((e) => e.toJson()).toList(),
+    'hcWorkouts': hcWorkouts.values.map((e) => e.toJson()).toList(),
+    'hcFoods': hcFoods.values.map((e) => e.toJson()).toList(),
   };
 
   Future<void>? _pending;
@@ -429,5 +457,9 @@ class AppStore extends ChangeNotifier {
     settings = AppSettings();
     meals = [];
     dayEnergy = {};
+    healthDays = {};
+    sleeps = {};
+    hcWorkouts = {};
+    hcFoods = {};
   }
 }
