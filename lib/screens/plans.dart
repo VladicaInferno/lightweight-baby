@@ -104,7 +104,10 @@ class _PlanCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(plan.name.toUpperCase(), style: disp(28)),
+                    child: Text(
+                      trName(plan.name).toUpperCase(),
+                      style: disp(28),
+                    ),
                   ),
                   if (active)
                     Container(
@@ -155,7 +158,7 @@ class _PlanCard extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          plan.days[i].name,
+                          trName(plan.days[i].name),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: C.text),
@@ -396,7 +399,7 @@ class _PlanEditScreenState extends State<PlanEditScreen> {
                     child: InkWell(
                       onTap: () => _renameDay(d),
                       child: Text(
-                        d.name,
+                        trName(d.name),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,

@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chart.dart';
@@ -199,7 +198,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   style: disp(22),
                 ),
                 subtitle: Text(
-                  '${DateFormat('EEE, d MMM yyyy').format(s.start)} · ${s.dayName}',
+                  '${df('EEE, d MMM yyyy').format(s.start)} · ${trName(s.dayName)}',
                   style: const TextStyle(color: C.text3),
                 ),
               ),

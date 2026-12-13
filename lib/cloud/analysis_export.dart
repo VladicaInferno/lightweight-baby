@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 
 import '../food/nutrition.dart';
+import '../health/health_data.dart';
+import '../health/watch_match.dart';
 import '../models.dart';
 import '../store.dart';
 
@@ -259,6 +261,147 @@ class AnalysisExport {
     return _csv(rows);
   }
 
+  /// One row per day of Health Connect data (v1.5).
+  static String healthDaily(AppStore st) {
+    final rows = <List<Object?>>[
+      ['date', for (final (k, _) in HealthDay.columns) k, 'sources'],
+    ];
+    final days = st.healthDays.values.toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    for (final d in days) {
+      rows.add([
+        _date.format(d.date),
+        for (final (k, _) in HealthDay.columns) _round(k, d.v[k]),
+        d.sources,
+      ]);
+    }
+    return _csv(rows);
+  }
+
+  static double? _round(String key, double? v) {
+    if (v == null) return null;
+    return switch (key) {
+      'distance_km' || 'water_l' => double.parse(v.toStringAsFixed(2)),
+      'weight_kg' ||
+      'body_fat_pct' ||
+      'spo2_pct' ||
+      'respiratory_rate' ||
+      'hrv_rmssd_ms' => double.parse(v.toStringAsFixed(1)),
+      _ => v.roundToDouble(),
+    };
+  }
+
+  /// One row per sleep session (a night or a nap).
+  static String sleep(AppStore st) {
+    final rows = <List<Object?>>[
+      [
+        'date',
+        'start',
+        'end',
+        'in_bed_min',
+        'asleep_min',
+        'deep_min',
+        'light_min',
+        'rem_min',
+        'awake_min',
+        'unspecified_sleep_min',
+        'source',
+      ],
+    ];
+    final list = st.sleeps.values.toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    for (final n in list) {
+      rows.add([
+        _date.format(n.day),
+        '${_date.format(n.start)} ${_time.format(n.start)}',
+        '${_date.format(n.end)} ${_time.format(n.end)}',
+        n.inBedMin,
+        n.sleepMin,
+        n.deepMin,
+        n.lightMin,
+        n.remMin,
+        n.awakeMin,
+        n.asleepMin,
+        appLabel(n.source),
+      ]);
+    }
+    return _csv(rows);
+  }
+
+  /// Every workout recorded by the watch / other apps, any sport.
+  static String watchWorkouts(AppStore st) {
+    final linked = {
+      for (final s in st.sessions)
+        if (s.watchId != null) s.watchId!: s.id,
+    };
+    final rows = <List<Object?>>[
+      [
+        'date',
+        'start',
+        'end',
+        'type',
+        'duration_min',
+        'active_kcal',
+        'total_kcal',
+        'avg_hr',
+        'max_hr',
+        'source',
+        'app_session_id',
+      ],
+    ];
+    final list = st.hcWorkouts.values.toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    for (final w in list) {
+      rows.add([
+        _date.format(w.start),
+        _time.format(w.start),
+        _time.format(w.end),
+        w.type.toLowerCase(),
+        w.durationMin,
+        w.activeKcal,
+        w.totalKcal,
+        w.avgHr,
+        w.maxHr,
+        w.sourceLabel,
+        linked[w.id],
+      ]);
+    }
+    return _csv(rows);
+  }
+
+  /// Food other apps wrote to Health Connect (not the app's own meals).
+  static String healthFood(AppStore st) {
+    final rows = <List<Object?>>[
+      [
+        'date',
+        'time',
+        'meal',
+        'name',
+        'kcal',
+        'protein_g',
+        'fat_g',
+        'carbs_g',
+        'source',
+      ],
+    ];
+    final list = st.hcFoods.values.toList()
+      ..sort((a, b) => a.time.compareTo(b.time));
+    for (final f in list) {
+      rows.add([
+        _date.format(f.time),
+        _time.format(f.time),
+        f.meal,
+        f.name,
+        f.kcal?.roundToDouble(),
+        f.protein,
+        f.fat,
+        f.carbs,
+        appLabel(f.source),
+      ]);
+    }
+    return _csv(rows);
+  }
+
   /// The person's profile and goal, for the coach.
   static String profile(AppStore st) {
     final s = st.settings;
@@ -332,6 +475,21 @@ Units: kilograms, minutes, kcal. Dates are the phone's local dates.
   BMR × activity factor, `none` = profile not filled in), body_weight_kg
   (7-day average), day_complete (0 = today, still running). A day with few
   meals logged probably has meals missing.
+- `health_daily.csv` – one row per day from Android Health Connect (data
+  the watch / phone apps write there; empty cell = no data that day):
+${HealthDay.columns.map((c) => '  ${c.$1} (${c.$2})').join(',\n')},
+  sources (apps the data came from). Steps, distance and calories are Health
+  Connect totals (no double counting between phone and watch).
+- `sleep.csv` – one row per sleep session: date (the morning of waking up),
+  start, end, in_bed_min, asleep_min, deep_min, light_min, rem_min,
+  awake_min, unspecified_sleep_min (asleep, stage unknown), source.
+- `watch_workouts.csv` – every workout the watch recorded, any sport
+  (walks, runs, strength…): date, start, end, type, duration_min,
+  active_kcal, total_kcal, avg_hr, max_hr, source, app_session_id (the
+  session in sessions.csv it was linked to, empty if none).
+- `health_food.csv` – food logged in OTHER apps that write to Health Connect
+  (not the meals of this app, those are in food.csv): date, time, meal,
+  name, kcal, protein_g, fat_g, carbs_g, source.
 - `profile.csv` – sex, age, height, activity level, goal (cut / maintain /
   bulk), planned rate kg per week, BMR, daily kcal target, protein target.
 - `lightweight_baby_backup.csv` – full backup of everything (plans, settings,

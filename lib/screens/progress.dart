@@ -42,7 +42,12 @@ class ProgressScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: const TabBarView(children: [_ExercisesTab(), _WorkoutsTab()]),
+        // not const: the tabs must rebuild when the store or language changes
+        // ignore: prefer_const_constructors
+        body: TabBarView(
+          // ignore: prefer_const_constructors
+          children: [_ExercisesTab(), _WorkoutsTab()],
+        ),
       ),
     );
   }
@@ -258,11 +263,11 @@ class _WorkoutsTab extends StatelessWidget {
                       Column(
                         children: [
                           Text(
-                            DateFormat('d').format(s.start),
+                            df('d').format(s.start),
                             style: disp(32, color: C.red),
                           ),
                           Text(
-                            DateFormat('MMM').format(s.start).toUpperCase(),
+                            df('MMM').format(s.start).toUpperCase(),
                             style: const TextStyle(
                               color: C.text3,
                               fontSize: 11,
@@ -277,7 +282,7 @@ class _WorkoutsTab extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              s.dayName,
+                              trName(s.dayName),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -364,7 +369,7 @@ class SessionDetailScreen extends StatelessWidget {
         if (s == null) return const Scaffold();
         return Scaffold(
           appBar: AppBar(
-            title: Text(DateFormat('d MMM yyyy').format(s.start).toUpperCase()),
+            title: Text(df('d MMM yyyy').format(s.start).toUpperCase()),
             actions: [
               IconButton(
                 icon: const Icon(Icons.delete_outline),
@@ -387,9 +392,9 @@ class SessionDetailScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              Text(s.dayName.toUpperCase(), style: disp(30)),
+              Text(trName(s.dayName).toUpperCase(), style: disp(30)),
               Text(
-                DateFormat('EEEE, HH:mm').format(s.start),
+                df('EEEE, HH:mm').format(s.start),
                 style: const TextStyle(color: C.text2),
               ),
               const SizedBox(height: 14),

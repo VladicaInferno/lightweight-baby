@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -358,7 +357,7 @@ class _TopBarState extends State<_TopBar> {
                 child: Column(
                   children: [
                     Text(
-                      s.dayName.toUpperCase(),
+                      trName(s.dayName).toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1041,7 +1040,7 @@ class _LastBox extends StatelessWidget {
         last!.$1.reps,
         last!.$1.seconds,
       );
-      sub = DateFormat('d MMM').format(last!.$2.start);
+      sub = df('d MMM').format(last!.$2.start);
     } else if (planItem != null) {
       title = tr('FIRST TIME · FROM PLAN');
       value = describeResult(

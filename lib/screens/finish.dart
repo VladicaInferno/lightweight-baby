@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../health/health_sync.dart';
@@ -60,8 +59,8 @@ class _FinishScreenState extends State<FinishScreen> {
       _watch = w;
       _watchNote = tr('From {0}: {1}, {2}', [
         w.sourceLabel,
-        w.typeLabel,
-        DateFormat('HH:mm').format(w.start),
+        trName(w.typeLabel),
+        df('HH:mm').format(w.start),
       ]);
       void put(TextEditingController c, int? v) {
         if (v != null) c.text = '$v';
@@ -140,7 +139,7 @@ class _FinishScreenState extends State<FinishScreen> {
               ),
               Center(
                 child: Text(
-                  s.dayName,
+                  trName(s.dayName),
                   style: const TextStyle(color: C.text2, fontSize: 15),
                 ),
               ),

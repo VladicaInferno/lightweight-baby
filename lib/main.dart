@@ -15,6 +15,7 @@ import 'screens/settings.dart';
 import 'screens/splash.dart';
 import 'store.dart';
 import 'theme.dart';
+import 'torso_icon.dart';
 import 'l10n.dart';
 
 void main() {
@@ -36,6 +37,20 @@ void main() {
 class LightweightBabyApp extends StatelessWidget {
   const LightweightBabyApp({super.key});
 
+  static String? _lastLang;
+
+  /// Marks every element below [context] dirty. Needed after a language
+  /// switch: const widgets (and widgets that do not listen to the store)
+  /// are otherwise skipped by the rebuild and keep showing the old language.
+  static void _rebuildAll(BuildContext context) {
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    if (context.mounted) (context as Element).visitChildren(mark);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Rebuilds when the language changes in Settings.
@@ -44,6 +59,12 @@ class LightweightBabyApp extends StatelessWidget {
       builder: (context, _) {
         final lang = AppStore.instance.settings.language;
         Intl.defaultLocale = dateLocale;
+        if (_lastLang != null && _lastLang != lang) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _rebuildAll(context),
+          );
+        }
+        _lastLang = lang;
         return MaterialApp(
           title: 'Lightweight Baby',
           navigatorKey: navigatorKey,
@@ -196,8 +217,8 @@ class _HomeShellState extends State<HomeShell> {
               label: tr('Food'),
             ),
             NavigationDestination(
-              icon: Icon(Icons.monitor_weight_outlined),
-              selectedIcon: Icon(Icons.monitor_weight),
+              icon: TorsoIcon(),
+              selectedIcon: TorsoIcon(filled: true),
               label: tr('Body'),
             ),
             NavigationDestination(

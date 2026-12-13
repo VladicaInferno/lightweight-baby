@@ -324,6 +324,14 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
         AnalysisExport.profile(st),
         'text/csv',
       );
+      for (final (name, csv) in [
+        ('health_daily.csv', AnalysisExport.healthDaily(st)),
+        ('sleep.csv', AnalysisExport.sleep(st)),
+        ('watch_workouts.csv', AnalysisExport.watchWorkouts(st)),
+        ('health_food.csv', AnalysisExport.healthFood(st)),
+      ]) {
+        await api.put(folder, name, csv, 'text/csv');
+      }
       await _uploadPhotos(api, folder);
       await api.put(
         folder,

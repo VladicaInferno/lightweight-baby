@@ -44,7 +44,7 @@
 		<key>NSCameraUsageDescription</key>
 		<string>Take a photo of your meal so the app can estimate its calories.</string>
 		<key>NSHealthShareUsageDescription</key>
-		<string>Read workouts, heart rate, calories and steps from Apple Health (e.g. from your watch) to fill in workout stats and your daily calorie balance.</string>
+		<string>Read workouts, heart rate, calories, steps, sleep, body measurements and nutrition from Apple Health (e.g. from your watch) to fill in workout stats, your daily calorie balance and your Google Drive backup.</string>
 		<key>NSHealthUpdateUsageDescription</key>
 		<string>Lightweight Baby does not write to Apple Health.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

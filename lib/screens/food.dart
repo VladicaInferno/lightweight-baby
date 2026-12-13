@@ -53,7 +53,7 @@ class _FoodScreenState extends State<FoodScreen> {
     final today = dateOnly(DateTime.now());
     if (_day == today) return tr('TODAY');
     if (_day == today.subtract(const Duration(days: 1))) return tr('YESTERDAY');
-    return DateFormat('EEE d MMM').format(_day).toUpperCase();
+    return df('EEE d MMM').format(_day).toUpperCase();
   }
 
   /// Time for a meal added on the selected day.
@@ -519,7 +519,7 @@ class _MealTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${DateFormat('HH:mm').format(m.time)} · ' +
+                      '${df('HH:mm').format(m.time)} · ' +
                           tr('P {0} · F {1} · C {2}', [
                             m.protein.round(),
                             m.fat.round(),

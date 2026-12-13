@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
@@ -135,7 +134,7 @@ class _ResumeCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         tr('{0} · {1}/{2} done', [
-                          s.dayName,
+                          trName(s.dayName),
                           done,
                           s.exerciseOrder.length,
                         ]),
@@ -181,7 +180,7 @@ class _NextWorkoutCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  plan.name.toUpperCase(),
+                  trName(plan.name).toUpperCase(),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: C.text2,
@@ -219,7 +218,7 @@ class _NextWorkoutCard extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
-                  _title(day.name),
+                  _title(trName(day.name)),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: disp(30, spacing: 1),
@@ -355,12 +354,12 @@ class _LastWorkoutCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            s.dayName,
+            trName(s.dayName),
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 4),
           Text(
-            DateFormat('EEEE, d MMM').format(s.start),
+            df('EEEE, d MMM').format(s.start),
             style: const TextStyle(color: C.text2),
           ),
           const SizedBox(height: 12),
