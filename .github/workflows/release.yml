@@ -34,6 +34,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ ! -f release-drop/TAG ]; then
+            echo "release-drop/ was removed, nothing to publish"; exit 0
+          fi
           TAG=$(tr -d ' \r\n' < release-drop/TAG)
           case "$TAG" in v[0-9]*) ;; *) echo "::error::bad tag '$TAG'"; exit 1;; esac
           VERSION=${TAG#v}
@@ -51,6 +54,7 @@ jobs:
   # builds the .ipa into the release, then calls telegram.yml
   ios:
     needs: publish
+    if: needs.publish.outputs.tag != ''
     uses: ./.github/workflows/ios.yml
     with:
       release_tag: ${{ needs.publish.outputs.tag }}
