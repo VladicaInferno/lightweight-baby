@@ -128,3 +128,20 @@ jobs:
               --title "Lightweight Baby $VERSION" --notes "$NOTES"
           fi
           gh release upload "$TAG" "$NAME" altstore-source.json --clobber
+      - name: Release tag for Telegram
+        id: rel
+        if: (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != '') && github.event_name != 'release'
+        run: echo "tag=${{ github.event.inputs.release_tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
+    outputs:
+      release_tag: ${{ steps.rel.outputs.tag }}
+
+  # Releases made here with the workflow token do not trigger other
+  # workflows, so the Telegram post is called directly. Releases published in
+  # the GitHub UI trigger telegram.yml themselves.
+  telegram:
+    needs: ios
+    if: needs.ios.outputs.release_tag != ''
+    uses: ./.github/workflows/telegram.yml
+    with:
+      tag: ${{ needs.ios.outputs.release_tag }}
+    secrets: inherit

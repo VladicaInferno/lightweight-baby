@@ -11,3 +11,6 @@ Offline strength-training tracker for Android (Flutter). OLED black + red.
   Uses only the `drive.file` scope. Code: `lib/cloud/`.
 
 Build: see [BUILD.md](BUILD.md). The release keystore is NOT in this repo (see BUILD.md).
+
+Testers' Telegram group and release bot: [docs/telegram/SETUP.md](docs/telegram/SETUP.md).
+Release notes live in [CHANGELOG.md](CHANGELOG.md).

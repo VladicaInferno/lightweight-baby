@@ -1,0 +1,75 @@
+name: Telegram testers group
+
+# Posts to the testers' Telegram group:
+# * a GitHub Release is published (from the GitHub UI) → release notes +
+#   download links (APK / .ipa). When the release has no notes, the version's
+#   section of CHANGELOG.md is used;
+# * iOS workflow publishes a release itself → it calls this workflow;
+# * Actions → this workflow → Run workflow:
+#     mode = message       → posts the text you type (an update, a question…)
+#     mode = release       → posts / reposts the notes of a tag, e.g. v1.5.0
+#     mode = find-chat-id  → prints the group id in the log (first setup)
+#
+# Setup (docs/telegram/SETUP.md): repository secret TELEGRAM_BOT_TOKEN and
+# repository variable TELEGRAM_CHAT_ID; optional variables TELEGRAM_THREAD_ID
+# (topic) and TELEGRAM_PIN=true (pin release messages, bot must be admin).
+
+on:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      TELEGRAM_BOT_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'What to do'
+        type: choice
+        options: [message, release, find-chat-id]
+        default: message
+      text:
+        description: 'mode=message: text to post (Markdown: **bold**, - bullets, [link](url), \n = new line)'
+        required: false
+        default: ''
+      tag:
+        description: 'mode=release: tag, e.g. v1.5.0'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+      TELEGRAM_THREAD_ID: ${{ vars.TELEGRAM_THREAD_ID }}
+      TELEGRAM_PIN: ${{ vars.TELEGRAM_PIN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release notes
+        # workflow_call has no mode input, only the tag
+        if: github.event_name == 'release' || inputs.mode == 'release' || (!inputs.mode && inputs.tag != '')
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: python3 tools/telegram_notify.py release "$TAG"
+
+      - name: Message
+        if: inputs.mode == 'message'
+        env:
+          TEXT: ${{ inputs.text }}
+        run: python3 tools/telegram_notify.py message "$TEXT"
+
+      - name: Find chat id
+        if: inputs.mode == 'find-chat-id'
+        run: python3 tools/telegram_notify.py find-chat
