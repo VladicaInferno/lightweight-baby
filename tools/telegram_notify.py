@@ -11,6 +11,7 @@ Environment:
   TELEGRAM_CHAT_ID     group id, e.g. -1001234567890 (release / message)
   TELEGRAM_THREAD_ID   optional topic id when the group uses topics
   TELEGRAM_PIN         "true" pins release messages
+  TELEGRAM_FILES       "false" skips sending the release's PDF files
   GITHUB_REPOSITORY, GH_TOKEN / GITHUB_TOKEN   to read the release
 
 Release text = the GitHub Release notes; when they are empty, or only hold the
@@ -94,6 +95,50 @@ def send(text, pin=False):
                message_id=msg["message_id"], disable_notification=True)
         except TelegramError as e:
             print(f"::warning::Could not pin (make the bot an admin): {e}")
+
+
+def send_document(name, data, caption=""):
+    """Uploads a file (≤ 50 MB, the Bot API limit) to the group."""
+    token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+    fields = {"chat_id": os.environ["TELEGRAM_CHAT_ID"].strip()}
+    thread = os.environ.get("TELEGRAM_THREAD_ID", "").strip()
+    if thread:
+        fields["message_thread_id"] = thread
+    if caption:
+        fields["caption"] = caption
+    boundary = "----lwb" + os.urandom(8).hex()
+    body = b""
+    for k, v in fields.items():
+        body += (f"--{boundary}\r\nContent-Disposition: form-data; "
+                 f'name="{k}"\r\n\r\n{v}\r\n').encode()
+    body += (f"--{boundary}\r\nContent-Disposition: form-data; "
+             f'name="document"; filename="{name}"\r\n'
+             "Content-Type: application/octet-stream\r\n\r\n").encode()
+    body += data + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendDocument", data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            res = json.load(r)
+    except urllib.error.HTTPError as e:
+        res = json.load(e)
+    if not res.get("ok"):
+        print(f"::warning::Could not send {name}: {res.get('description')}")
+    else:
+        print(f"Sent {name}")
+
+
+def send_release_files(rel):
+    """PDF guides of the release go to the group as files. APKs are bigger
+    than the Bot API's 50 MB limit, so they stay links."""
+    for a in rel.get("assets", []):
+        if not a["name"].lower().endswith(".pdf") or a["size"] > 50_000_000:
+            continue
+        req = urllib.request.Request(a["browser_download_url"],
+                                     headers={"User-Agent": "lwb-bot"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            send_document(a["name"], r.read())
 
 
 def md_to_html(text):
@@ -214,11 +259,14 @@ def main(argv):
     if mode == "find-chat":
         find_chat()
     elif mode in ("release", "preview"):
-        text = release_text(get_release(argv[2]))
+        rel = get_release(argv[2])
+        text = release_text(rel)
         if mode == "preview":
             print(text)
         else:
             send(text, pin=pin)
+            if os.environ.get("TELEGRAM_FILES", "true").lower() != "false":
+                send_release_files(rel)
     elif mode == "message":
         text = " ".join(argv[2:]).replace("\\n", "\n").strip()
         if not text:

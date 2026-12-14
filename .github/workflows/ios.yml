@@ -28,6 +28,12 @@ on:
       - '.github/workflows/ios.yml'
   release:
     types: [published]
+  # called by release.yml after it publishes a release
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       release_tag:
@@ -36,7 +42,7 @@ on:
         default: ''
 
 concurrency:
-  group: ios-${{ github.ref }}-${{ github.event.inputs.release_tag }}
+  group: ios-${{ github.ref }}-${{ inputs.release_tag }}
   cancel-in-progress: true
 
 permissions:
@@ -105,13 +111,13 @@ jobs:
           retention-days: 14
 
       - name: GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ steps.pkg.outputs.name }}
           VERSION: ${{ steps.pkg.outputs.version }}
           SIZE: ${{ steps.pkg.outputs.size }}
-          TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
           ICON="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${TAG}/assets/brand/icon.png"
@@ -130,8 +136,8 @@ jobs:
           gh release upload "$TAG" "$NAME" altstore-source.json --clobber
       - name: Release tag for Telegram
         id: rel
-        if: (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != '') && github.event_name != 'release'
-        run: echo "tag=${{ github.event.inputs.release_tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
+        if: (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') && github.event_name != 'release'
+        run: echo "tag=${{ inputs.release_tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
     outputs:
       release_tag: ${{ steps.rel.outputs.tag }}
 
