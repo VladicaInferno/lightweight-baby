@@ -15,6 +15,10 @@ name: Telegram testers group
 # (topic) and TELEGRAM_PIN=true (pin release messages, bot must be admin).
 
 on:
+  # TEMPORARY: one-off test send, removed in the next commit
+  push:
+    branches: [claude/project-thread-yj3q41]
+    paths: ['.github/workflows/telegram.yml']
   release:
     types: [published]
   workflow_call:
@@ -73,3 +77,9 @@ jobs:
       - name: Find chat id
         if: inputs.mode == 'find-chat-id'
         run: python3 tools/telegram_notify.py find-chat
+
+      - name: Test send (temporary)
+        if: github.event_name == 'push'
+        run: |
+          python3 tools/telegram_notify.py message "**Lightweight Baby bot is here** 💪\nThis group will get release notes and updates for testers.\n- Android: APK in each release\n- iPhone: AltStore build"
+          python3 tools/telegram_notify.py release v1.4.0
