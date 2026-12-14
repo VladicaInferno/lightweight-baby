@@ -1,0 +1,61 @@
+name: Release (Android + iOS + Telegram)
+
+# Publishes a GitHub Release from files dropped into release-drop/:
+#   release-drop/TAG          one line, e.g. v1.5.0
+#   release-drop/NOTES.md     release notes (Markdown); posted to Telegram
+#   release-drop/*            everything else is attached (APK, PDF guides…)
+# Then the iOS workflow builds the .ipa into the same release, and the
+# Telegram bot posts the notes with download links and sends the PDFs.
+#
+# Runs on a push that changes release-drop/, or by hand (Run workflow).
+# Releases cannot be created from Claude's cloud sessions, so this is how
+# they publish one. Remove release-drop/ in the next commit to keep the
+# branch light (the files stay in the release).
+
+on:
+  push:
+    paths: ['release-drop/TAG']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.rel.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Create release
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f release-drop/TAG ]; then
+            echo "release-drop/ was removed, nothing to publish"; exit 0
+          fi
+          TAG=$(tr -d ' \r\n' < release-drop/TAG)
+          case "$TAG" in v[0-9]*) ;; *) echo "::error::bad tag '$TAG'"; exit 1;; esac
+          VERSION=${TAG#v}
+          FILES=$(find release-drop -maxdepth 1 -type f ! -name TAG ! -name NOTES.md | sort)
+          echo "$FILES"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file release-drop/NOTES.md
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Lightweight Baby $VERSION" --notes-file release-drop/NOTES.md
+          fi
+          [ -n "$FILES" ] && gh release upload "$TAG" $FILES --clobber
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  # builds the .ipa into the release, then calls telegram.yml
+  ios:
+    needs: publish
+    if: needs.publish.outputs.tag != ''
+    uses: ./.github/workflows/ios.yml
+    with:
+      release_tag: ${{ needs.publish.outputs.tag }}
+    secrets: inherit

@@ -3,15 +3,15 @@ import html, sys
 
 T = {
  'en': dict(
-  lang='en', title='User guide', ver='Version 1.4 · Android',
+  lang='en', title='User guide', ver='Version 1.5 · Android · iPhone',
   tag='Strength log for plans, working weights, body weight and food. Everything stays on your phone.',
   toc='Contents',
   sections=[
    ('Install', None, [
-     'Get the file <b>LightweightBaby-v1.4.0.apk</b> (or a Google Play test link, once the app is there).',
-     'Open the APK on the phone. If Android asks, allow <b>Install unknown apps</b> for the app you opened it from (Files, Telegram, Chrome).',
+     '<b>Android</b>: get <b>LightweightBaby-v1.5.0.apk</b> from the testers\' Telegram group or the GitHub release page. Open the APK on the phone. If Android asks, allow <b>Install unknown apps</b> for the app you opened it from (Files, Telegram, Chrome).',
+     '<b>iPhone</b>: install <b>AltStore</b> or <b>SideStore</b> with your free Apple ID, then add the .ipa from the release (step-by-step guide linked in the group). The app must be refreshed every 7 days; AltStore does it by itself over Wi-Fi. Apple Health may be unavailable in such builds.',
      'New versions install over the old one and keep all your data.',
-     'Requirements: Android 8 or newer. No account and no internet needed, except for the optional Drive backup and meal photo estimates.',
+     'Requirements: Android 8+ or iOS 15+. No account and no internet needed, except for the optional Drive backup and meal photo estimates.',
    ], []),
    ('First start', 'A short welcome guides you through the basics. You can replay it any time in Settings → Help → Show welcome again.', [
      '<b>Language</b>: English or Ukrainian. Change it later in Settings → Language.',
@@ -38,7 +38,7 @@ T = {
      '<b>Workouts</b>: totals (sessions, last 30 days, hours, calories) and every session with duration and calories. Tap one to see or edit it.',
    ], ['14_progress', '15_workouts']),
    ('Food', 'Optional. Needs your own Anthropic API key (see Settings).', [
-     'Tap <b>PHOTO</b> (camera), the gallery icon, or the text icon (e.g. "buckwheat 200 g, 2 eggs"). Claude returns the dish, ingredients with grams, kcal and protein/fat/carbs.',
+     'Tap <b>PHOTO</b> (camera), the gallery icon, or the text icon (e.g. "buckwheat 200 g, 2 eggs"). Add a note if you like and tap <b>Estimate</b>: nothing is sent (and paid) before that. Claude returns the dish, ingredients with grams, kcal and protein/fat/carbs.',
      'Correct anything before saving: name, numbers, meal type, time, portion ×½ to ×2. Add a note for Claude and tap <b>Re-estimate</b>.',
      'The top card shows eaten vs. target, macros and the day\'s <b>balance</b> (eaten minus burned). Burned = basal metabolism + active calories from the watch, or an estimate from your profile.',
      'Profile icon (top right): sex, birth year, height, activity and goal (cut, maintain, bulk and rate per week). They set the calorie target and protein (2 g per kg).',
@@ -50,10 +50,10 @@ T = {
      'The daily reminder (Settings → Weigh-in reminder) opens straight into the log dialog.',
    ], ['19_body']),
    ('Settings', None, [
-     '<b>Language</b>, <b>Plans</b>, <b>Exercise library</b> (add your own exercises), warm-up hints, keep screen on.',
+     '<b>Language</b> (switches every screen at once), <b>Plans</b>, <b>Exercise library</b> (add your own exercises), warm-up hints, keep screen on.',
      '<b>Weigh-in reminder</b>: on/off and time.',
      '<b>Food AI</b>: paste your key (console.anthropic.com → API keys) and choose the model. The key stays on the phone and is never backed up.',
-     '<b>Smartwatch</b>: turn on Health Connect to read workouts, calories, heart rate, steps and basal metabolism from your watch app (e.g. Mi Fitness, Samsung Health, Fitbit).',
+     '<b>Smartwatch</b>: turn on Health Connect to read workouts, calories, heart rate, steps and basal metabolism from your watch app (e.g. Mi Fitness, Samsung Health, Fitbit). Sleep, steps, body and food data are also read and saved to the Drive backup. On iPhone the same comes from Apple Health.',
      '<b>Google Drive backup</b>: sign in with your Google account; the app keeps CSV tables and meal photos in a "Lightweight Baby" folder in your own Drive and backs up automatically.',
      '<b>Data</b>: export to a CSV file, share a backup, or import a CSV (merged with what is on the phone). Use it to move to a new phone.',
      '<b>Help</b>: show the welcome again, show tips again.',
@@ -67,15 +67,15 @@ T = {
    ], []),
   ]),
  'uk': dict(
-  lang='uk', title='Інструкція', ver='Версія 1.4 · Android',
+  lang='uk', title='Інструкція', ver='Версія 1.5 · Android · iPhone',
   tag='Силовий щоденник: плани, робочі ваги, вага тіла й харчування. Усе зберігається на телефоні.',
   toc='Зміст',
   sections=[
    ('Встановлення', None, [
-     'Отримай файл <b>LightweightBaby-v1.4.0.apk</b> (або посилання на тест у Google Play, коли застосунок там з’явиться).',
-     'Відкрий APK на телефоні. Якщо Android запитає, дозволь <b>Встановлення невідомих застосунків</b> для програми, з якої відкриваєш файл (Файли, Telegram, Chrome).',
+     '<b>Android</b>: візьми <b>LightweightBaby-v1.5.0.apk</b> у Telegram-групі тестерів або на сторінці релізу GitHub. Відкрий APK на телефоні. Якщо Android запитає, дозволь <b>Встановлення невідомих застосунків</b> для програми, з якої відкриваєш файл (Файли, Telegram, Chrome).',
+     '<b>iPhone</b>: встанови <b>AltStore</b> або <b>SideStore</b> зі своїм безкоштовним Apple ID і додай .ipa з релізу (покрокова інструкція є в групі). Застосунок треба оновлювати кожні 7 днів, AltStore робить це сам через Wi-Fi. Apple Health у таких збірках може бути недоступний.',
      'Нові версії ставляться поверх старої, усі дані зберігаються.',
-     'Потрібно: Android 8 або новіший. Акаунт та інтернет не потрібні, крім необов’язкового бекапу на Google Диск і оцінки їжі за фото.',
+     'Потрібно: Android 8+ або iOS 15+. Акаунт та інтернет не потрібні, крім необов’язкового бекапу на Google Диск і оцінки їжі за фото.',
    ], []),
    ('Перший запуск', 'Короткий вступ пояснює основне. Його можна переглянути знову: Опції → Довідка → Показати вступ знову.', [
      '<b>Мова</b>: англійська або українська. Змінити можна в Опції → Мова.',
@@ -102,7 +102,7 @@ T = {
      '<b>Тренування</b>: підсумки (сесії, останні 30 днів, години, калорії) і кожна сесія з тривалістю та калоріями. Торкнись, щоб переглянути чи виправити.',
    ], ['14_progress', '15_workouts']),
    ('Харчування', 'Необов’язково. Потрібен власний ключ Anthropic API (див. Опції).', [
-     'Тисни <b>ФОТО</b> (камера), іконку галереї або текстову іконку (наприклад «гречка 200 г, 2 яйця»). Claude повертає страву, інгредієнти з грамами, ккал і білки/жири/вуглеводи.',
+     'Тисни <b>ФОТО</b> (камера), іконку галереї або текстову іконку (наприклад «гречка 200 г, 2 яйця»). За бажанням додай примітку й натисни <b>Оцінити</b>: до цього нічого не надсилається (і не оплачується). Claude повертає страву, інгредієнти з грамами, ккал і білки/жири/вуглеводи.',
      'Перед збереженням можна виправити все: назву, цифри, прийом їжі, час, порцію ×½…×2. Додай уточнення для Claude і натисни <b>Оцінити знову</b>.',
      'Верхня картка показує з’їдене проти норми, БЖВ і <b>баланс</b> дня (з’їдене мінус витрачене). Витрачене = базовий обмін + активні калорії з годинника або оцінка за профілем.',
      'Іконка профілю (вгорі праворуч): стать, рік народження, зріст, активність і ціль (сушка, підтримка, маса й темп на тиждень). З них рахується норма калорій і білок (2 г на кг).',
@@ -114,10 +114,10 @@ T = {
      'Щоденне нагадування (Опції → Нагадування про зважування) відкриває одразу вікно запису.',
    ], ['19_body']),
    ('Опції', None, [
-     '<b>Мова</b>, <b>Плани</b>, <b>Бібліотека вправ</b> (можна додати свої), підказки розминки, екран не гасне.',
+     '<b>Мова</b> (перемикає всі екрани одразу), <b>Плани</b>, <b>Бібліотека вправ</b> (можна додати свої), підказки розминки, екран не гасне.',
      '<b>Нагадування про зважування</b>: увімк./вимк. і час.',
      '<b>Food AI</b>: встав ключ (console.anthropic.com → API keys) і обери модель. Ключ лишається на телефоні й ніколи не потрапляє в бекап.',
-     '<b>Смарт-годинник</b>: увімкни Health Connect, щоб читати тренування, калорії, пульс, кроки й базовий обмін із застосунку годинника (Mi Fitness, Samsung Health, Fitbit тощо).',
+     '<b>Смарт-годинник</b>: увімкни Health Connect, щоб читати тренування, калорії, пульс, кроки й базовий обмін із застосунку годинника (Mi Fitness, Samsung Health, Fitbit тощо). Сон, кроки, дані тіла й харчування теж читаються і зберігаються в бекап на Диску. На iPhone те саме береться з Apple Health.',
      '<b>Бекап на Google Диск</b>: увійди своїм Google-акаунтом; застосунок зберігає CSV-таблиці й фото їжі в папці «Lightweight Baby» на твоєму Диску і робить бекап автоматично.',
      '<b>Дані</b>: експорт у CSV, поділитися бекапом або імпорт CSV (об’єднується з даними на телефоні). Так можна переїхати на новий телефон.',
      '<b>Довідка</b>: показати вступ знову, показати поради знову.',
