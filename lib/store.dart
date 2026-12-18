@@ -295,6 +295,7 @@ class AppStore extends ChangeNotifier {
   void finishActive({
     int? durationMin,
     int? calories,
+    String? kcalSrc,
     int? totalKcal,
     int? avgHr,
     int? maxHr,
@@ -307,6 +308,7 @@ class AppStore extends ChangeNotifier {
     s.end = DateTime.now();
     s.durationMin = durationMin;
     s.calories = calories;
+    s.kcalSrc = calories == null ? null : kcalSrc;
     s.totalKcal = totalKcal;
     s.avgHr = avgHr;
     s.maxHr = maxHr;

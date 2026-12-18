@@ -48,6 +48,8 @@ class CsvIO {
     'protein_g',
     'fat_g',
     'carbs_g',
+    // added in app v1.6: where 'calories' came from (watch / hr / manual)
+    'kcal_src',
   ];
 
   // ----------------------------------------------------------------- export
@@ -118,6 +120,7 @@ class CsvIO {
         'watch_id': s.watchId,
         'watch_source': s.watchSource,
         'source': s.fromWatch ? 'watch' : 'app',
+        'kcal_src': s.kcalSrc,
       });
       for (var i = 0; i < s.entries.length; i++) {
         final e = s.entries[i];
@@ -402,6 +405,12 @@ class CsvIO {
         entries: sets.map((e) => e.$1).toList(),
       );
       s.exerciseOrder = s.entries.map((e) => e.exerciseId).toList();
+      final src = g(m, 'kcal_src');
+      if (src.isEmpty) {
+        s.migrateKcal();
+      } else {
+        s.kcalSrc = src;
+      }
       st.sessions.removeWhere((x) => x.id == id);
       st.sessions.add(s);
       res.sessions++;

@@ -122,7 +122,9 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
       final waiting = AppStore.instance.sessions.any(
         (s) =>
             s.start.isAfter(since) &&
-            (s.watchId == null || s.avgHr == null || s.totalKcal == null),
+            (s.watchId == null ||
+                s.avgHr == null ||
+                (s.kcalSrc != KcalSrc.watch && s.kcalSrc != KcalSrc.manual)),
       );
       if (waiting) sync();
     });

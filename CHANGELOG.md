@@ -4,6 +4,12 @@ The Telegram bot posts the section of the released version to the testers
 group when the GitHub Release has no notes of its own. Add a new section at
 the top for every version, headed `## <version>`.
 
+## 1.6.0
+- After a workout there is one **Calories burned** field instead of Active / Total. It fills in from the watch by itself, keeps checking for a few minutes, has a ⟳ button to fetch again, and you can type the number yourself (your number is never overwritten).
+- When the watch has not synced calories (Mi Fitness sometimes writes the workout without them), the app shows an estimate from heart rate marked with ≈ and replaces it once the real number arrives.
+- Weight buttons are now −2.5 / −2 / +2 / +2.5.
+- **LIGHTWEIGHT!** prompt: if last time you did 12+ reps of a barbell, dumbbell, machine or cable lift, the app offers +2 / +2.5 / +5 kg (not for abs, back extensions or bodyweight moves).
+
 ## 1.5.0
 - Switching the language now refreshes every screen at once.
 - Food: meal photos are estimated only when you tap **Estimate**, so no tokens are spent by accident.

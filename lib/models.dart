@@ -38,6 +38,15 @@ class Exercise {
   final String equipment;
   final bool custom;
 
+  /// Strength lifts where adding weight is how you progress (barbell,
+  /// dumbbell, machine, cable). Not abs / core work, forearm finishers or
+  /// loaded carries: those get no "Lightweight!" prompt.
+  bool get progressesByWeight =>
+      kind == ExKind.weight &&
+      muscle != 'Core' &&
+      muscle != 'Forearms' &&
+      equipment != 'body only';
+
   Exercise({
     required this.id,
     required this.name,
@@ -228,6 +237,13 @@ class SetEntry {
   }
 }
 
+/// Where a workout's calories came from.
+abstract final class KcalSrc {
+  static const watch = 'watch';
+  static const hr = 'hr'; // estimated from heart rate
+  static const manual = 'manual';
+}
+
 class Session {
   final String id;
   String planId;
@@ -236,8 +252,13 @@ class Session {
   DateTime start;
   DateTime? end;
   int? durationMin;
-  int? calories; // active kcal (as the watch reports it)
-  int? totalKcal; // active + resting kcal
+
+  /// Calories burned in the workout: the one number shown in the app.
+  /// From the watch (its total, else its active kcal), typed by hand, or
+  /// estimated from heart rate; see [kcalSrc].
+  int? calories;
+  int? totalKcal; // raw watch total (active + resting), kept for the export
+  String? kcalSrc; // KcalSrc.watch / hr / manual, null = not set
   int? avgHr;
   int? maxHr;
   String? watchId; // Health Connect exercise session id, when linked
@@ -258,6 +279,7 @@ class Session {
     this.durationMin,
     this.calories,
     this.totalKcal,
+    this.kcalSrc,
     this.avgHr,
     this.maxHr,
     this.watchId,
@@ -270,7 +292,26 @@ class Session {
   }) : exerciseOrder = exerciseOrder ?? [],
        entries = entries ?? [];
 
-  factory Session.fromJson(Map<String, dynamic> j) => Session(
+  /// Up to v1.5 a workout had two kcal fields, "Active" and "Total". Since
+  /// v1.6 [calories] is the one number; old data takes the total when there
+  /// is one (it was usually typed from the watch screen).
+  factory Session.fromJson(Map<String, dynamic> j) {
+    final s = Session._fromJson(j);
+    if (!j.containsKey('kcalSrc')) s.migrateKcal();
+    return s;
+  }
+
+  /// See [Session.fromJson]; also used for CSV backups made before v1.6.
+  void migrateKcal() {
+    if (totalKcal != null) {
+      calories = totalKcal;
+      kcalSrc = KcalSrc.manual;
+    } else if (calories != null) {
+      kcalSrc = watchId != null ? KcalSrc.watch : KcalSrc.manual;
+    }
+  }
+
+  factory Session._fromJson(Map<String, dynamic> j) => Session(
     id: j['id'],
     planId: j['planId'] ?? '',
     dayId: j['dayId'] ?? '',
@@ -280,6 +321,7 @@ class Session {
     durationMin: _i(j['durationMin']),
     calories: _i(j['calories']),
     totalKcal: _i(j['totalKcal']),
+    kcalSrc: j['kcalSrc'],
     avgHr: _i(j['avgHr']),
     maxHr: _i(j['maxHr']),
     watchId: j['watchId'],
@@ -303,6 +345,7 @@ class Session {
     'durationMin': durationMin,
     'calories': calories,
     'totalKcal': totalKcal,
+    'kcalSrc': kcalSrc,
     'avgHr': avgHr,
     'maxHr': maxHr,
     'watchId': watchId,
