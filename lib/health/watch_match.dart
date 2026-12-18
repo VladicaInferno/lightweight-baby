@@ -81,6 +81,58 @@ class WatchWorkout {
   }
 
   String get sourceLabel => appLabel(source);
+
+  /// Calories burned to show for this workout: the watch's total when it
+  /// wrote one, else its active kcal. Null when missing or clearly not
+  /// complete yet: Mi Fitness sometimes writes the session long before (or
+  /// without) its calories, e.g. 25 kcal for an 85 min workout.
+  int? get kcal {
+    final v = totalKcal ?? activeKcal;
+    if (v == null || v <= 0) return null;
+    if (!plausibleKcal(v, durationMin)) return null;
+    return v;
+  }
+}
+
+/// A strength workout burns at least ~2 kcal per minute; less than that over
+/// a longer workout means the watch has not synced its calories (yet).
+bool plausibleKcal(int kcal, int minutes) =>
+    minutes < 15 || kcal >= minutes * 2;
+
+/// Calories estimated from average heart rate (Keytel et al. 2005), for when
+/// the watch gives none. Needs sex, age and body weight; null without them.
+int? kcalFromHeartRate({
+  required int? avgHr,
+  required int minutes,
+  required String sex,
+  required int? age,
+  required double? weightKg,
+}) {
+  if (avgHr == null || avgHr < 60 || minutes <= 0) return null;
+  if (age == null || age < 10 || weightKg == null || weightKg < 30) return null;
+  final double kjPerMin;
+  if (sex == 'male') {
+    kjPerMin = -55.0969 + 0.6309 * avgHr + 0.1988 * weightKg + 0.2017 * age;
+  } else if (sex == 'female') {
+    kjPerMin = -20.4022 + 0.4472 * avgHr - 0.1263 * weightKg + 0.074 * age;
+  } else {
+    return null;
+  }
+  if (kjPerMin <= 0) return null;
+  return (kjPerMin / 4.184 * minutes).round();
+}
+
+/// Heart-rate estimate for [s] from the user's profile, or null.
+int? estimateKcal(AppStore st, int? avgHr, int minutes) {
+  final set = st.settings;
+  final w = st.bodyWeights.isEmpty ? null : st.bodyWeights.last.kg;
+  return kcalFromHeartRate(
+    avgHr: avgHr,
+    minutes: minutes,
+    sex: set.sex,
+    age: set.birthYear > 0 ? DateTime.now().year - set.birthYear : null,
+    weightKg: w,
+  );
 }
 
 Duration overlap(
@@ -108,16 +160,30 @@ bool sameWorkout(Session s, WatchWorkout w) {
 
 /// Copies the watch numbers into [s]. With [fillOnly], fields that already
 /// have a value are kept (used when re-syncing an already linked workout,
-/// so hand edits survive).
+/// so hand edits survive). Calories are the exception: unless they were
+/// typed by hand, a later, complete watch value replaces what was there
+/// (an incomplete early sync or a heart-rate estimate).
 void applyWatch(Session s, WatchWorkout w, {bool fillOnly = false}) {
   s.watchId = w.id;
   s.watchSource = w.source;
   int? pick(int? cur, int? v) => fillOnly ? (cur ?? v) : (v ?? cur);
   s.durationMin = pick(s.durationMin, w.durationMin > 0 ? w.durationMin : null);
-  s.calories = pick(s.calories, w.activeKcal);
-  s.totalKcal = pick(s.totalKcal, w.totalKcal);
+  s.totalKcal = w.totalKcal ?? s.totalKcal;
   s.avgHr = pick(s.avgHr, w.avgHr);
   s.maxHr = pick(s.maxHr, w.maxHr);
+  final k = w.kcal;
+  if (k != null && s.kcalSrc != KcalSrc.manual) {
+    s.calories = k;
+    s.kcalSrc = KcalSrc.watch;
+  } else if (s.calories == null && s.kcalSrc != KcalSrc.manual) {
+    // no usable watch calories (yet): estimate from heart rate
+    final mins = s.durationMin ?? w.durationMin;
+    final e = estimateKcal(AppStore.instance, s.avgHr, mins);
+    if (e != null) {
+      s.calories = e;
+      s.kcalSrc = KcalSrc.hr;
+    }
+  }
 }
 
 /// Best watch workout for an app workout (largest overlap), skipping ids in [taken].

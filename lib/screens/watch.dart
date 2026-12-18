@@ -18,8 +18,7 @@ String _ago(DateTime t) {
 
 String watchSummary(WatchWorkout w) => [
   '${w.durationMin} ${tr('min')}',
-  if (w.activeKcal != null) '${w.activeKcal} ${tr('kcal')}',
-  if (w.totalKcal != null) tr('{0} total', [w.totalKcal]),
+  if (w.kcal != null) '${w.kcal} ${tr('kcal')}',
   if (w.avgHr != null) '♥ ${w.avgHr}',
   if (w.maxHr != null) tr('max {0}', [w.maxHr]),
 ].join(' · ');

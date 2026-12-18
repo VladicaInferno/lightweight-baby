@@ -554,7 +554,18 @@ const uk = <String, String>{
   'Workout mode': 'Режим тренування',
   'LAST TIME shows your previous result for this exercise.':
       'МИНУЛОГО РАЗУ показує твій попередній результат у цій вправі.',
-  'Set the weight with +2 / +2.5 / +5 (tap the number to type it) and reps with the arrows.': 'Вагу змінюй кнопками +2 / +2.5 / +5 (або торкнись числа, щоб ввести), повтори стрілками.',
+  'Set the weight with −2.5 / −2 / +2 / +2.5 (tap the number to type it) and reps with the arrows.': 'Вагу змінюй кнопками −2.5 / −2 / +2 / +2.5 (або торкнись числа, щоб ввести), повтори стрілками.',
+  'Workout stats': 'Підсумки тренування',
+  'Calories burned': 'Спалено калорій',
+  'Get from the watch': 'Взяти з годинника',
+  'Updated from the watch': 'Оновлено з годинника',
+  'No calories from the watch yet': 'Калорій з годинника ще немає',
+  'Calories not synced from the watch yet: ≈ estimate from heart rate. Tap ⟳ later or type the number from the watch.': 'Калорії з годинника ще не синхронізувались: ≈ оцінка за пульсом. Натисни ⟳ пізніше або введи число з годинника.',
+  'Calories not synced from the watch yet. Tap ⟳ later or type the number from the watch.': 'Калорії з годинника ще не синхронізувались. Натисни ⟳ пізніше або введи число з годинника.',
+  'LIGHTWEIGHT!': 'LIGHTWEIGHT!',
+  'Last time: {0}. That was too easy – time to go heavier!':
+      'Минулого разу: {0}. Це було занадто легко – час додати вагу!',
+  'Not now': 'Не зараз',
   'Warm-up cards are just a hint. Log only the working set, then DONE · NEXT.': 'Розминкові картки лише підказка. Записуй тільки робочий підхід і тисни ДАЛІ.',
   'Swipe to jump between exercises, the list icon shows them all. At the end enter duration and calories.': 'Гортай, щоб перейти між вправами, іконка списку показує всі. Наприкінці введи тривалість і калорії.',
   'The plan marked ACTIVE is used on the Train tab. Tap a plan to edit days and exercises, set starting weight and reps, or reorder by dragging.': 'План з позначкою АКТИВНИЙ використовується на вкладці Тренування. Торкнись плану, щоб редагувати дні й вправи, задати стартову вагу й повтори або змінити порядок перетягуванням.',
@@ -572,11 +583,14 @@ const uk = <String, String>{
   'Permission not granted. Allow "Exercise", "Heart rate", calories, sleep and the other data for Lightweight Baby in Health Connect': 'Доступ не надано. Дозволь «Тренування», «Пульс», калорії, сон та інші дані для Lightweight Baby у Health Connect',
   'Calories, heart rate and time from your watch (Mi Fitness, Galaxy Watch, Pixel Watch…) are added to your workouts automatically. Sleep, steps, body and food data go to your Google Drive backup. Read only.': 'Калорії, пульс і час із годинника (Mi Fitness, Galaxy Watch, Pixel Watch…) автоматично додаються до тренувань. Сон, кроки, дані тіла й харчування потрапляють у резервну копію на Google Диску. Лише читання.',
   'Sleep, steps, body & food': 'Сон, кроки, тіло та їжа',
-  'Nothing read yet. Tap "Sync now".': 'Ще нічого не прочитано. Натисни «Синхронізувати».',
-  '{0} days · {1} sleep sessions · saved to the Google Drive backup': '{0} дн. · {1} сесій сну · зберігається в резервну копію на Google Диску',
+  'Nothing read yet. Tap "Sync now".':
+      'Ще нічого не прочитано. Натисни «Синхронізувати».',
+  '{0} days · {1} sleep sessions · saved to the Google Drive backup':
+      '{0} дн. · {1} сесій сну · зберігається в резервну копію на Google Диску',
   'Allow more data': 'Дозволити більше даних',
   'Sleep, distance, heart, body and food are not all allowed yet. Tap and allow all.': 'Сон, відстань, серце, тіло та їжа дозволені не всі. Натисни й дозволь усе.',
-  'Exercise, heart rate, calories, steps, sleep, body, water, food': 'Тренування, пульс, калорії, кроки, сон, тіло, вода, їжа',
+  'Exercise, heart rate, calories, steps, sleep, body, water, food':
+      'Тренування, пульс, калорії, кроки, сон, тіло, вода, їжа',
   'NEW MEAL': 'НОВИЙ ПРИЙОМ ЇЖІ',
   'Add a note if you like, then tap Estimate. Nothing is sent before that.': 'За бажанням додай примітку, потім натисни «Оцінити». До цього нічого не надсилається.',
   'Log today': 'Записати сьогодні',
