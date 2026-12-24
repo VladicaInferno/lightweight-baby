@@ -4,6 +4,9 @@ The Telegram bot posts the section of the released version to the testers
 group when the GitHub Release has no notes of its own. Add a new section at
 the top for every version, headed `## <version>`.
 
+## 1.6.1
+- **LIGHTWEIGHT!** is no longer a pop-up that dims the screen: the "Last time" block under the exercise name turns red and holds the suggestion with +2 / +2.5 / +5. Tap one to raise the weight, or just ignore it.
+
 ## 1.6.0
 - After a workout there is one **Calories burned** field instead of Active / Total. It fills in from the watch by itself, keeps checking for a few minutes, has a ⟳ button to fetch again, and you can type the number yourself (your number is never overwritten).
 - When the watch has not synced calories (Mi Fitness sometimes writes the workout without them), the app shows an estimate from heart rate marked with ≈ and replaces it once the real number arrives.

@@ -29,7 +29,7 @@ T = {
    ('Workout mode', 'Full-screen, one exercise per page. The screen stays on.', [
      '<b>LAST TIME</b> shows your previous result for the exercise.',
      'Warm-up cards suggest two lighter sets. They are only a hint; you log the <b>working set</b>.',
-     'Set the weight with <b>−2.5 / −2 / +2 / +2.5</b> (tap the number to type it) and the reps with the arrows. If last time you hit 12+ reps, a <b>LIGHTWEIGHT!</b> prompt offers +2 / +2.5 / +5 kg. Timed exercises (plank) have a timer and a stopwatch.',
+     'Set the weight with <b>−2.5 / −2 / +2 / +2.5</b> (tap the number to type it) and the reps with the arrows. If last time you hit 12+ reps, the “Last time” block turns red (<b>LIGHTWEIGHT!</b>) with +2 / +2.5 / +5 kg buttons. Timed exercises (plank) have a timer and a stopwatch.',
      'Tap <b>DONE · NEXT</b>. Swipe to jump between exercises; the list icon shows them all. <b>Skip</b> leaves an exercise out.',
      'At the end enter the <b>duration and calories</b> from your watch, or tap <b>Get from Health Connect</b> if the watch syncs there. If you leave mid-workout, a <b>Resume</b> card waits on the Train tab.',
    ], ['10_workout_tip', '11_workout', '12_workout_plank', '13_finish']),
@@ -93,7 +93,7 @@ T = {
    ('Режим тренування', 'На весь екран, одна вправа на сторінку. Екран не гасне.', [
      '<b>МИНУЛОГО РАЗУ</b> показує твій попередній результат у вправі.',
      'Розминкові картки підказують два легші підходи. Це лише підказка, записуєш <b>робочий підхід</b>.',
-     'Вагу змінюй кнопками <b>−2.5 / −2 / +2 / +2.5</b> (торкнись числа, щоб ввести), повтори стрілками. Якщо минулого разу було 12+ повторів, з’явиться <b>LIGHTWEIGHT!</b> з кнопками +2 / +2.5 / +5 кг. Для вправ на час (планка) є таймер і секундомір.',
+     'Вагу змінюй кнопками <b>−2.5 / −2 / +2 / +2.5</b> (торкнись числа, щоб ввести), повтори стрілками. Якщо минулого разу було 12+ повторів, блок «Минулого разу» стане червоним (<b>LIGHTWEIGHT!</b>) з кнопками +2 / +2.5 / +5 кг. Для вправ на час (планка) є таймер і секундомір.',
      'Тисни <b>ДАЛІ</b>. Гортай, щоб перейти між вправами; іконка списку показує всі. <b>Пропустити</b> прибирає вправу з цього тренування.',
      'Наприкінці введи <b>тривалість і калорії</b> з годинника або натисни <b>Взяти з Health Connect</b>, якщо годинник туди синхронізується. Якщо вийти посеред тренування, на вкладці Тренування чекає картка <b>продовжити</b>.',
    ], ['10_workout_tip', '11_workout', '12_workout_plank', '13_finish']),

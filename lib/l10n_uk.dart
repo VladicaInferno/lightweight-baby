@@ -562,10 +562,10 @@ const uk = <String, String>{
   'No calories from the watch yet': 'Калорій з годинника ще немає',
   'Calories not synced from the watch yet: ≈ estimate from heart rate. Tap ⟳ later or type the number from the watch.': 'Калорії з годинника ще не синхронізувались: ≈ оцінка за пульсом. Натисни ⟳ пізніше або введи число з годинника.',
   'Calories not synced from the watch yet. Tap ⟳ later or type the number from the watch.': 'Калорії з годинника ще не синхронізувались. Натисни ⟳ пізніше або введи число з годинника.',
-  'LIGHTWEIGHT!': 'LIGHTWEIGHT!',
   'Last time: {0}. That was too easy – time to go heavier!':
       'Минулого разу: {0}. Це було занадто легко – час додати вагу!',
-  'Not now': 'Не зараз',
+  'Last time {0}, too easy. Add weight:':
+      'Минулого разу {0}, легко. Додай вагу:',
   'Warm-up cards are just a hint. Log only the working set, then DONE · NEXT.': 'Розминкові картки лише підказка. Записуй тільки робочий підхід і тисни ДАЛІ.',
   'Swipe to jump between exercises, the list icon shows them all. At the end enter duration and calories.': 'Гортай, щоб перейти між вправами, іконка списку показує всі. Наприкінці введи тривалість і калорії.',
   'The plan marked ACTIVE is used on the Train tab. Tap a plan to edit days and exercises, set starting weight and reps, or reorder by dragging.': 'План з позначкою АКТИВНИЙ використовується на вкладці Тренування. Торкнись плану, щоб редагувати дні й вправи, задати стартову вагу й повтори або змінити порядок перетягуванням.',

@@ -31,19 +31,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   late final PageController _pc = PageController(initialPage: s.currentIndex);
   final Map<String, _Values> _vals = {};
 
-  /// Exercises the "Lightweight!" prompt was already shown for.
-  final Set<String> _nudged = {};
-
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     if (st.settings.keepScreenOn) WakelockPlus.enable().catchError((_) {});
-    if (Hints.seen(Hints.workout)) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _maybeNudge(s.currentIndex),
-      );
-    } else {
+    if (!Hints.seen(Hints.workout)) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         await showHintSheet(
@@ -75,43 +68,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             ),
           ],
         );
-        _maybeNudge(s.currentIndex);
       });
     }
-  }
-
-  /// Reps from last time that mean "the weight is too light now".
-  static const nudgeReps = 12;
-
-  /// "Lightweight!" prompt: last time this exercise (in any plan) was done
-  /// for [nudgeReps]+ reps and the weight has not been raised yet.
-  Future<void> _maybeNudge(int index) async {
-    if (!mounted || index < 0 || index >= s.exerciseOrder.length) return;
-    final exId = s.exerciseOrder[index];
-    final ex = st.exercise(exId);
-    if (!ex.progressesByWeight || _nudged.contains(exId)) return;
-    if (s.entryFor(exId) != null) return;
-    final last = st.lastResult(exId, excludeId: s.id)?.$1;
-    final lw = last?.weight;
-    if (last == null || lw == null || (last.reps ?? 0) < nudgeReps) return;
-    final v = _valuesFor(exId);
-    if ((v.weight ?? 0) > lw + 0.001) return;
-    _nudged.add(exId);
-    // let the page settle after a swipe
-    await Future.delayed(const Duration(milliseconds: 350));
-    if (!mounted || s.currentIndex != index) {
-      _nudged.remove(exId);
-      return;
-    }
-    final add = await showLightweightNudge(
-      context,
-      exercise: ex,
-      weight: lw,
-      reps: last.reps!,
-    );
-    if (add == null || !mounted) return;
-    HapticFeedback.heavyImpact();
-    setState(() => v.weight = (((v.weight ?? 0) + add) * 100).round() / 100);
   }
 
   @override
@@ -325,7 +283,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   onPageChanged: (i) {
                     setState(() => s.currentIndex = i);
                     st.save();
-                    _maybeNudge(i);
                   },
                   itemBuilder: (_, i) {
                     final exId = s.exerciseOrder[i];
@@ -500,6 +457,21 @@ class _ExercisePageState extends State<_ExercisePage> {
     widget.onChanged();
   }
 
+  /// Reps from last time that mean "the weight is too light now".
+  static const nudgeReps = 12;
+
+  /// LIGHTWEIGHT!: last time this lift (in any plan) was done for
+  /// [nudgeReps]+ reps and the weight has not been raised yet. Shown inside
+  /// the "Last time" block, it goes back to normal once the weight is up.
+  bool _nudge(SetEntry? last, SetEntry? rec) {
+    if (!ex.progressesByWeight || rec != null) return false;
+    final lw = last?.weight;
+    if (last == null || lw == null || (last.reps ?? 0) < nudgeReps) {
+      return false;
+    }
+    return (v.weight ?? 0) <= lw + 0.001;
+  }
+
   void _addReps(int d) {
     HapticFeedback.selectionClick();
     setState(() => v.reps = ((v.reps ?? 0) + d).clamp(0, 999));
@@ -621,7 +593,12 @@ class _ExercisePageState extends State<_ExercisePage> {
                 style: const TextStyle(color: C.text2, fontSize: 13),
               ),
               const SizedBox(height: 10),
-              _LastBox(exercise: ex, last: last, planItem: widget.planItem),
+              _LastBox(
+                exercise: ex,
+                last: last,
+                planItem: widget.planItem,
+                onAdd: _nudge(last?.$1, rec) ? _addWeight : null,
+              ),
               if (ex.kind == ExKind.weight && st.settings.showWarmups) ...[
                 const SizedBox(height: 8),
                 _warmups(),
@@ -1064,14 +1041,19 @@ class _LastBox extends StatelessWidget {
   final Exercise exercise;
   final (SetEntry, Session)? last;
   final PlanItem? planItem;
+
+  /// Set when the LIGHTWEIGHT! suggestion is shown: adds kg to the weight.
+  final void Function(double kg)? onAdd;
   const _LastBox({
     required this.exercise,
     required this.last,
     required this.planItem,
+    this.onAdd,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (onAdd != null && last != null) return _lightweight();
     final String title;
     final String value;
     final String sub;
@@ -1133,67 +1115,66 @@ class _LastBox extends StatelessWidget {
   }
 }
 
-/// The "Lightweight!" pop-up. Returns the kg to add, or null.
-Future<double?> showLightweightNudge(
-  BuildContext context, {
-  required Exercise exercise,
-  required double weight,
-  required int reps,
-}) => showDialog<double>(
-  context: context,
-  barrierColor: Colors.black.withValues(alpha: 0.85),
-  builder: (ctx) => Dialog(
-    backgroundColor: C.card,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(24),
-      side: const BorderSide(color: C.red, width: 1.5),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+extension on _LastBox {
+  /// The "Last time" block in red, with the LIGHTWEIGHT! suggestion.
+  Widget _lightweight() {
+    final l = last!;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(
+        color: C.redDim,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: C.red, width: 1.5),
+      ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.fitness_center_rounded, color: C.red, size: 40),
-          const SizedBox(height: 8),
-          FittedBox(
-            child: Text(
-              tr('LIGHTWEIGHT!'),
-              style: disp(54, color: C.red, spacing: 2),
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('LIGHTWEIGHT!', style: disp(30, color: C.text, spacing: 1)),
+              const Spacer(),
+              Text(
+                df('d MMM').format(l.$2.start),
+                style: const TextStyle(color: C.text2, fontSize: 12),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
           Text(
-            tr('Last time: {0}. That was too easy – time to go heavier!', [
-              describeResult(exercise.kind, weight, reps, null),
+            tr('Last time {0}, too easy. Add weight:', [
+              describeResult(exercise.kind, l.$1.weight, l.$1.reps, null),
             ]),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: C.text2, fontSize: 15, height: 1.35),
+            style: const TextStyle(color: C.text, fontSize: 13),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
           Row(
             children: [
               for (final d in const [2.0, 2.5, 5.0]) ...[
                 if (d != 2.0) const SizedBox(width: 8),
                 Expanded(
                   child: SizedBox(
-                    height: 56,
+                    height: 42,
                     child: FilledButton(
-                      style: FilledButton.styleFrom(padding: EdgeInsets.zero),
-                      onPressed: () => Navigator.pop(ctx, d),
-                      child: Text('+${fmtKg(d)}', style: disp(26)),
+                      style: FilledButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        HapticFeedback.heavyImpact();
+                        onAdd!(d);
+                      },
+                      child: Text('+${fmtKg(d)}', style: disp(22)),
                     ),
                   ),
                 ),
               ],
             ],
           ),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(tr('Not now'), style: const TextStyle(color: C.text3)),
-          ),
         ],
       ),
-    ),
-  ),
-);
+    );
+  }
+}

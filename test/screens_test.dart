@@ -252,15 +252,12 @@ void main() {
     final keepReps = benchLast.$1.reps;
     benchLast.$1.reps = 12;
     await shot(tester, WorkoutScreen(key: UniqueKey()), '08b_lightweight');
-    // +2.5 closes the prompt and raises the working weight on the page
-    await tester.tap(
-      find.descendant(of: find.byType(Dialog), matching: find.text('+2.5')),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(Dialog), findsNothing);
-    expect(find.text('77.5'), findsOneWidget);
+    // +5 in the red block raises the working weight; the block turns normal
+    expect(find.text('LIGHTWEIGHT!'), findsOneWidget);
+    await tester.tap(find.text('+5'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('80'), findsWidgets);
+    expect(find.text('LIGHTWEIGHT!'), findsNothing);
     benchLast.$1.reps = keepReps;
     st.active!.currentIndex = 0;
     await shot(tester, WorkoutScreen(key: UniqueKey()), '09_workout_pullup');
