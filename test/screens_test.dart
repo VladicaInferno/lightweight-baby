@@ -247,6 +247,18 @@ void main() {
     st.startSession(st.activePlan!, 0);
     st.active!.currentIndex = 1;
     await shot(tester, WorkoutScreen(key: UniqueKey()), '08_workout_bench');
+    // last time 12 reps on the bench: the "Lightweight!" prompt shows
+    final benchLast = st.lastResult('bench_press', excludeId: st.active!.id)!;
+    final keepReps = benchLast.$1.reps;
+    benchLast.$1.reps = 12;
+    await shot(tester, WorkoutScreen(key: UniqueKey()), '08b_lightweight');
+    // +5 in the red block raises the working weight; the block turns normal
+    expect(find.text('LIGHTWEIGHT!'), findsOneWidget);
+    await tester.tap(find.text('+5'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('80'), findsWidgets);
+    expect(find.text('LIGHTWEIGHT!'), findsNothing);
+    benchLast.$1.reps = keepReps;
     st.active!.currentIndex = 0;
     await shot(tester, WorkoutScreen(key: UniqueKey()), '09_workout_pullup');
     st.active!.currentIndex = 11;

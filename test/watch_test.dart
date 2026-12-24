@@ -40,7 +40,12 @@ void main() {
     activeKcal: 300,
   );
 
-  Session appWorkout(String id, DateTime start, DateTime end) => Session(
+  Session appWorkout(
+    String id,
+    DateTime start,
+    DateTime end, {
+    int? kcal = 400, // typed by hand
+  }) => Session(
     id: id,
     planId: 'p',
     dayId: 'd',
@@ -49,7 +54,8 @@ void main() {
     end: end,
     finished: true,
     durationMin: end.difference(start).inMinutes,
-    calories: 400, // typed by hand
+    calories: kcal,
+    kcalSrc: kcal == null ? null : KcalSrc.manual,
   );
 
   test('links an app workout that overlaps the watch workout', () async {
@@ -60,6 +66,7 @@ void main() {
         's1',
         DateTime(2026, 12, 10, 20, 14),
         DateTime(2026, 12, 10, 21, 18),
+        kcal: null,
       ),
     );
     // a workout on another day must stay untouched
@@ -70,14 +77,15 @@ void main() {
     final s = st.sessions.firstWhere((x) => x.id == 's1');
     expect(s.watchId, 'hc-1');
     expect(s.durationMin, 79);
-    expect(s.calories, 540);
+    expect(s.calories, 711); // one number: the watch total
+    expect(s.kcalSrc, KcalSrc.watch);
     expect(s.totalKcal, 711);
     expect(s.avgHr, 112);
     expect(s.maxHr, 149);
     expect(st.sessions.firstWhere((x) => x.id == 's0').watchId, isNull);
     // a second sync links nothing new and keeps values
     expect(linkWatchWorkouts(st, [miFitness, run]), 0);
-    expect(s.calories, 540);
+    expect(s.calories, 711);
   });
 
   test('late heart rate fills empty fields, hand edits stay', () async {
@@ -99,12 +107,12 @@ void main() {
     linkWatchWorkouts(st, [early]);
     final s = st.sessions.single;
     expect(s.avgHr, isNull);
-    expect(s.calories, 400); // watch had no active kcal yet: keep typed value
-    s.totalKcal = 700; // user corrects by hand
+    expect(s.calories, 400); // typed by hand: the watch never overrides it
     linkWatchWorkouts(st, [miFitness]);
     expect(s.avgHr, 112);
     expect(s.maxHr, 149);
-    expect(s.totalKcal, 700);
+    expect(s.calories, 400);
+    expect(s.kcalSrc, KcalSrc.manual);
   });
 
   test('a short overlap at the edges is not a match', () async {
@@ -134,7 +142,7 @@ void main() {
         sessions.first,
         endsWith('total_kcal,avg_hr,max_hr,source,watch_app'),
       );
-      expect(sessions[1], contains(',79,540,'));
+      expect(sessions[1], contains(',79,711,'));
       expect(sessions[1], endsWith(',711,112,149,watch_only,com.mi.health'));
 
       // full backup round trip keeps the watch fields
@@ -147,8 +155,9 @@ void main() {
       expect(r.watchSource, 'com.mi.health');
       expect(
         [r.durationMin, r.calories, r.totalKcal, r.avgHr, r.maxHr],
-        [79, 540, 711, 112, 149],
+        [79, 711, 711, 112, 149],
       );
+      expect(r.kcalSrc, KcalSrc.watch);
     },
   );
 
@@ -177,5 +186,86 @@ void main() {
     linkByHand(st, s, miFitness);
     expect(st.sessions.length, 1);
     expect(st.sessions.single.avgHr, 112);
+  });
+
+  test(
+    'incomplete watch calories wait, heart-rate estimate meanwhile',
+    () async {
+      final st = await fresh();
+      st.settings.sex = 'male';
+      st.settings.birthYear = DateTime.now().year - 30;
+      st.setBodyWeight(DateTime(2026, 12, 1), 90);
+      st.sessions.add(
+        appWorkout(
+          's1',
+          DateTime(2026, 12, 17, 18, 53),
+          DateTime(2026, 12, 17, 20, 16),
+          kcal: null,
+        ),
+      );
+      // Mi Fitness wrote the session and heart rate, but only 25 kcal
+      final partial = WatchWorkout(
+        id: 'hc-9',
+        start: DateTime(2026, 12, 17, 18, 50),
+        end: DateTime(2026, 12, 17, 20, 15),
+        source: 'com.mi.health',
+        activeKcal: 25,
+        avgHr: 117,
+        maxHr: 153,
+      );
+      expect(partial.kcal, isNull);
+      linkWatchWorkouts(st, [partial]);
+      final s = st.sessions.single;
+      expect(s.kcalSrc, KcalSrc.hr);
+      expect(s.calories, inInclusiveRange(600, 1000));
+      // later the real number arrives and replaces the estimate
+      final full = WatchWorkout(
+        id: 'hc-9',
+        start: partial.start,
+        end: partial.end,
+        source: 'com.mi.health',
+        activeKcal: 639,
+        avgHr: 117,
+        maxHr: 153,
+      );
+      linkWatchWorkouts(st, [full]);
+      expect(s.calories, 639);
+      expect(s.kcalSrc, KcalSrc.watch);
+    },
+  );
+
+  test('pre-1.6 data: Total becomes the one calories number', () {
+    final s = Session.fromJson({
+      'id': 'x',
+      'start': '2026-12-17T18:53:00.000',
+      'calories': 25,
+      'totalKcal': 639,
+      'watchId': 'hc-9',
+    });
+    expect(s.calories, 639);
+    expect(s.kcalSrc, KcalSrc.manual);
+    final t = Session.fromJson({
+      'id': 'y',
+      'start': '2026-12-13T19:14:00.000',
+      'calories': 468,
+      'watchId': 'hc-8',
+    });
+    expect(t.calories, 468);
+    expect(t.kcalSrc, KcalSrc.watch);
+  });
+
+  test('only weighted strength lifts get the Lightweight prompt', () async {
+    final st = await fresh();
+    bool p(String id) => st.exercise(id).progressesByWeight;
+    expect(p('bench_press'), isTrue);
+    expect(p('incline_db_press'), isTrue);
+    expect(p('lat_pulldown'), isTrue);
+    expect(p('leg_press'), isTrue);
+    expect(p('cable_crunch'), isFalse);
+    expect(p('hyperextension'), isFalse);
+    expect(p('leg_raises'), isFalse);
+    expect(p('pullups'), isFalse);
+    expect(p('plank'), isFalse);
+    expect(p('farmers_walk'), isFalse);
   });
 }

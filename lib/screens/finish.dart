@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,22 +24,41 @@ class _FinishScreenState extends State<FinishScreen> {
     text: DateTime.now().difference(s.start).inMinutes.toString(),
   );
   final _cal = TextEditingController();
-  final _total = TextEditingController();
   final _avgHr = TextEditingController();
   final _maxHr = TextEditingController();
   WatchWorkout? _watch;
   bool _looking = false;
   String? _watchNote;
 
+  /// Where the calories in the field came from (KcalSrc), null = empty.
+  String? _kcalSrc;
+  Timer? _retry;
+  int _tries = 0;
+
+  bool get _hc => HealthSync.instance.enabled;
+  bool get _kcalDone => _kcalSrc == KcalSrc.watch || _kcalSrc == KcalSrc.manual;
+
   @override
   void initState() {
     super.initState();
-    if (HealthSync.instance.enabled) _fromWatch(quiet: true);
+    if (_hc) {
+      _fromWatch(quiet: true);
+      // The watch often syncs a minute or two after the phone: keep looking
+      // for a while as long as the calories are not in.
+      _retry = Timer.periodic(const Duration(seconds: 20), (_) {
+        if (_kcalDone || ++_tries > 15) {
+          _retry?.cancel();
+          return;
+        }
+        if (!_looking) _fromWatch(quiet: true);
+      });
+    }
   }
 
   @override
   void dispose() {
-    for (final c in [_dur, _cal, _total, _avgHr, _maxHr]) {
+    _retry?.cancel();
+    for (final c in [_dur, _cal, _avgHr, _maxHr]) {
       c.dispose();
     }
     super.dispose();
@@ -57,23 +78,48 @@ class _FinishScreenState extends State<FinishScreen> {
         return;
       }
       _watch = w;
-      _watchNote = tr('From {0}: {1}, {2}', [
-        w.sourceLabel,
-        trName(w.typeLabel),
-        df('HH:mm').format(w.start),
-      ]);
       void put(TextEditingController c, int? v) {
         if (v != null) c.text = '$v';
       }
 
       put(_dur, w.durationMin > 0 ? w.durationMin : null);
-      put(_cal, w.activeKcal);
-      put(_total, w.totalKcal);
       put(_avgHr, w.avgHr);
       put(_maxHr, w.maxHr);
+      final from = tr('From {0}: {1}, {2}', [
+        w.sourceLabel,
+        trName(w.typeLabel),
+        df('HH:mm').format(w.start),
+      ]);
+      if (_kcalSrc == KcalSrc.manual) {
+        _watchNote = from;
+      } else if (w.kcal != null) {
+        _cal.text = '${w.kcal}';
+        _kcalSrc = KcalSrc.watch;
+        _watchNote = from;
+      } else {
+        final e = estimateKcal(
+          st,
+          w.avgHr ?? int.tryParse(_avgHr.text),
+          int.tryParse(_dur.text) ?? w.durationMin,
+        );
+        if (e != null) {
+          _cal.text = '$e';
+          _kcalSrc = KcalSrc.hr;
+        }
+        _watchNote =
+            '$from\n${tr(e != null ? 'Calories not synced from the watch yet: ≈ estimate from heart rate. Tap ⟳ later or type the number from the watch.' : 'Calories not synced from the watch yet. Tap ⟳ later or type the number from the watch.')}';
+      }
     });
-    if (!quiet && w == null && mounted)
-      toast(context, tr('No watch workout found yet'));
+    if (!quiet && mounted) {
+      toast(
+        context,
+        w == null
+            ? tr('No watch workout found yet')
+            : _kcalSrc == KcalSrc.watch
+            ? tr('Updated from the watch')
+            : tr('No calories from the watch yet'),
+      );
+    }
   }
 
   List<(Exercise, SetEntry, SetEntry?)> get _improved {
@@ -103,14 +149,15 @@ class _FinishScreenState extends State<FinishScreen> {
     st.finishActive(
       durationMin: n(_dur),
       calories: n(_cal),
-      totalKcal: n(_total),
+      kcalSrc: _kcalSrc ?? KcalSrc.manual,
+      totalKcal: _watch?.totalKcal,
       avgHr: n(_avgHr),
       maxHr: n(_maxHr),
       watchId: _watch?.id,
       watchSource: _watch?.source,
     );
     // the watch usually syncs a bit later: look again in the background
-    if (HealthSync.instance.enabled) {
+    if (_hc) {
       Future.delayed(const Duration(seconds: 30), HealthSync.instance.sync);
     }
     Navigator.of(context).popUntil((r) => r.isFirst);
@@ -172,32 +219,18 @@ class _FinishScreenState extends State<FinishScreen> {
                   ),
                 ],
               ),
-              SectionTitle(tr('From your watch (optional)')),
-              if (HealthSync.instance.enabled) ...[
-                OutlinedButton.icon(
-                  onPressed: _looking ? null : () => _fromWatch(),
-                  icon: _looking
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.watch),
-                  label: Text(tr('Get from {0}', [HealthSync.healthName])),
-                ),
-                if (_watchNote != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6, bottom: 4),
-                    child: Text(
-                      _watchNote!,
-                      style: TextStyle(
-                        color: _watch != null ? C.green : C.text3,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 10),
-              ],
+              SectionTitle(tr('Workout stats')),
+              _field(
+                _cal,
+                tr('Calories burned'),
+                tr('kcal'),
+                Icons.local_fire_department_outlined,
+                onEdit: () =>
+                    _kcalSrc = _cal.text.trim().isEmpty ? null : KcalSrc.manual,
+                prefix: _kcalSrc == KcalSrc.hr ? '≈ ' : null,
+                action: _hc ? _refreshBtn() : null,
+              ),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
@@ -205,57 +238,43 @@ class _FinishScreenState extends State<FinishScreen> {
                       _dur,
                       tr('Duration'),
                       tr('min'),
-                      Icons.timer_outlined,
+                      null,
+                      compact: true,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _field(
-                      _cal,
-                      tr('Active'),
-                      tr('kcal'),
-                      Icons.local_fire_department_outlined,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _field(
-                      _total,
-                      tr('Total'),
-                      tr('kcal'),
-                      Icons.local_fire_department,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: _field(
                       _avgHr,
                       tr('Avg HR'),
                       tr('bpm'),
-                      Icons.favorite_border,
+                      null,
+                      compact: true,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
+                  const SizedBox(width: 10),
                   Expanded(
                     child: _field(
                       _maxHr,
                       tr('Max HR'),
                       tr('bpm'),
-                      Icons.favorite,
+                      null,
+                      compact: true,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(child: SizedBox()),
                 ],
               ),
+              if (_hc && _watchNote != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _watchNote!,
+                    style: TextStyle(
+                      color: _kcalSrc == KcalSrc.watch ? C.green : C.text3,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
               if (items.isNotEmpty) ...[
                 SectionTitle(tr('Results')),
                 for (final (ex, e, p) in items)
@@ -350,20 +369,44 @@ class _FinishScreenState extends State<FinishScreen> {
     );
   }
 
+  Widget _refreshBtn() => IconButton(
+    tooltip: tr('Get from the watch'),
+    onPressed: _looking ? null : () => _fromWatch(),
+    icon: _looking
+        ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.refresh_rounded, color: C.red),
+  );
+
   Widget _field(
     TextEditingController c,
     String label,
     String unit,
-    IconData icon,
-  ) => TextField(
+    IconData? icon, {
+    VoidCallback? onEdit,
+    String? prefix,
+    Widget? action,
+    bool compact = false,
+  }) => TextField(
     controller: c,
     keyboardType: TextInputType.number,
     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-    style: disp(30),
+    style: disp(compact ? 26 : 34),
+    onChanged: onEdit == null ? null : (_) => setState(onEdit),
     decoration: InputDecoration(
       labelText: label,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      prefixText: prefix,
+      prefixStyle: disp(34, color: C.text2),
       suffixText: unit,
-      prefixIcon: Icon(icon, color: C.red),
+      prefixIcon: icon == null ? null : Icon(icon, color: C.red),
+      suffixIcon: action,
+      contentPadding: compact
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 14)
+          : null,
     ),
   );
 }

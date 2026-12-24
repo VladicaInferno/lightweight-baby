@@ -415,21 +415,13 @@ class SessionDetailScreen extends StatelessWidget {
                     child: _edit(
                       context,
                       s,
-                      tr('Active'),
+                      tr('Calories burned'),
                       tr('kcal'),
                       s.calories,
-                      (v) => s.calories = v,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _edit(
-                      context,
-                      s,
-                      tr('Total'),
-                      tr('kcal'),
-                      s.totalKcal,
-                      (v) => s.totalKcal = v,
+                      (v) {
+                        s.calories = v;
+                        s.kcalSrc = v == null ? null : KcalSrc.manual;
+                      },
                     ),
                   ),
                 ],

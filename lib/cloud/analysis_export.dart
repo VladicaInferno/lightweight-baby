@@ -443,11 +443,14 @@ Units: kilograms, minutes, kcal. Dates are the phone's local dates.
   `bodyweight` = weight_kg is extra load and may be empty, `time` = hold in
   seconds), weight_kg, reps, seconds, est_1rm_kg (Epley: w × (1 + reps/30)),
   volume_kg (weight × reps), skipped (1 = exercise skipped that day),
-  session_duration_min, session_calories (active kcal), session_total_kcal,
+  session_duration_min, session_calories (calories burned, the one number shown in the app),
+  session_total_kcal (raw watch total),
   session_avg_hr, session_max_hr (bpm) – from the smartwatch, may be empty.
 - `sessions.csv` – one row per finished workout: date, start, end, plan, day,
   exercises_done, exercises_skipped, total_volume_kg, duration_min,
-  calories (active kcal), session_id, total_kcal (active + resting),
+  calories (calories burned in the workout: from the watch, typed by hand
+  or, when the watch gave none, estimated from heart rate), session_id,
+  total_kcal (raw watch total, active + resting, often empty),
   avg_hr, max_hr (bpm), source, watch_app.
   Watch data comes from Android Health Connect (e.g. Mi Fitness / Xiaomi
   watch "Strength" workouts), matched to the app workout by time overlap,
