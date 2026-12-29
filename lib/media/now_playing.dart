@@ -4,32 +4,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// What plays on the phone right now.
-class Track {
-  final String title;
-  final String artist;
-  final bool playing;
-
-  /// Package of the player app ('' = unknown).
-  final String app;
-  final Uint8List? art;
-
-  const Track({
-    this.title = '',
-    this.artist = '',
-    this.playing = false,
-    this.app = '',
-    this.art,
-  });
-}
-
-/// Shows and controls the music of other apps (YouTube Music, YouTube,
-/// Spotify…) through Android's media sessions.
+/// Controls the music of other apps (YouTube Music, YouTube, Spotify…) with
+/// the same signals as headset buttons, so it needs no permission.
 ///
-/// Play / pause / next / previous work without any permission (they are sent
-/// like headset buttons). The track name needs "notification access": that is
-/// the only way Android shows one app another app's media session. The app's
-/// listener service reads no notifications.
+/// There is no track name on purpose: Android shows it only to apps with a
+/// notification listener, and Play Protect blocks installing such an APK.
 class NowPlaying extends ChangeNotifier {
   NowPlaying._();
   static final NowPlaying instance = NowPlaying._();
@@ -42,15 +21,12 @@ class NowPlaying extends ChangeNotifier {
   @visibleForTesting
   bool? debugSupported;
 
-  /// Notification access is given, so track names are available.
-  bool access = false;
-  Track? track;
+  /// Something plays on the phone right now.
+  bool playing = false;
 
   Timer? _timer;
   int _users = 0;
   bool _busy = false;
-  String _artKey = '';
-  Uint8List? _art;
 
   /// Starts watching the player. Balance every call with [stop].
   void start() {
@@ -70,35 +46,13 @@ class NowPlaying extends ChangeNotifier {
     if (_busy) return;
     _busy = true;
     try {
-      final m = await _ch.invokeMapMethod<String, Object?>('state', _artKey);
-      if (m == null) return;
-      final had = track;
-      final hadAccess = access;
-      access = m['access'] == true;
-      final key = '${m['artKey'] ?? ''}';
-      if (key != _artKey) {
-        _artKey = key;
-        _art = m['art'] as Uint8List?;
-      }
-      final t = Track(
-        title: '${m['title'] ?? ''}',
-        artist: '${m['artist'] ?? ''}',
-        playing: m['playing'] == true,
-        app: '${m['app'] ?? ''}',
-        art: _art,
-      );
-      track = t;
-      if (had == null ||
-          hadAccess != access ||
-          had.title != t.title ||
-          had.artist != t.artist ||
-          had.playing != t.playing ||
-          had.app != t.app ||
-          !identical(had.art, t.art)) {
+      final now = await _ch.invokeMethod<bool>('playing') ?? false;
+      if (now != playing) {
+        playing = now;
         notifyListeners();
       }
     } on MissingPluginException {
-      stop();
+      _timer?.cancel();
     } on PlatformException catch (e) {
       debugPrint('media: $e');
     } finally {
@@ -117,11 +71,11 @@ class NowPlaying extends ChangeNotifier {
     await refresh();
   }
 
-  Future<void> toggle() => _send(track?.playing == true ? 'pause' : 'play');
+  Future<void> toggle() => _send(playing ? 'pause' : 'play');
   Future<void> next() => _send('next');
   Future<void> previous() => _send('previous');
 
-  /// Opens the app that plays now, or YouTube Music. False if neither works.
+  /// Opens YouTube Music or another known player. False if none is installed.
   Future<bool> openPlayer() async {
     try {
       return await _ch.invokeMethod<bool>('openPlayer') ?? false;
@@ -129,26 +83,5 @@ class NowPlaying extends ChangeNotifier {
       debugPrint('media open: $e');
       return false;
     }
-  }
-
-  /// Android's switch for notification access.
-  Future<void> openAccessSettings() => _open('openAccess');
-
-  /// The app's info page, where "Allow restricted settings" is.
-  Future<void> openAppInfo() => _open('openAppInfo');
-
-  Future<void> _open(String m) async {
-    try {
-      await _ch.invokeMethod<void>(m);
-    } catch (e) {
-      debugPrint('media $m: $e');
-    }
-  }
-
-  @visibleForTesting
-  void debugSet({required bool access, Track? track}) {
-    this.access = access;
-    this.track = track;
-    notifyListeners();
   }
 }

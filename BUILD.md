@@ -65,9 +65,9 @@ resting energy (Mifflin-St Jeor) taken off.
 
 ## Music bar (v1.7, Android)
 lib/media/ + MediaControl.kt, channel lwb/media, polled once a second while the workout screen is
-open. Without notification access: media key events and AudioManager.isMusicActive. With it:
-MediaSessionManager.getActiveSessions through NowPlayingListener (all notification types filtered out
-in the manifest). Sideloaded installs need App info → ⋮ → Allow restricted settings first.
+open. Only media key events and AudioManager.isMusicActive, no permission. Do NOT add a
+NotificationListenerService (needed for track names): Play Protect refuses to install sideloaded
+APKs that declare one. That is what happened to v1.7.0.
 
 ## My products (v1.7)
 lib/food/my_food.dart, screens/my_foods.dart. foodContext() puts products and settings.foodNote in

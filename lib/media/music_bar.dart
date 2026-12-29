@@ -7,8 +7,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'now_playing.dart';
 
-/// Slim player strip on the workout screen: track, previous, play / pause,
-/// next. Controls whatever app plays on the phone.
+/// Slim player strip on the workout screen: previous, play / pause, next. Controls whatever app plays on the phone.
 class MusicBar extends StatefulWidget {
   const MusicBar({super.key});
 
@@ -43,14 +42,6 @@ class _MusicBarState extends State<MusicBar> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: np,
     builder: (context, _) {
-      final t = np.track;
-      final named = np.access && (t?.title ?? '').isNotEmpty;
-      final title = named ? t!.title : tr('Music');
-      final sub = named
-          ? t!.artist
-          : np.access
-          ? tr('Tap to open YouTube Music')
-          : tr('Tap to show track names');
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
         child: Material(
@@ -63,9 +54,7 @@ class _MusicBarState extends State<MusicBar> {
               children: [
                 Expanded(
                   child: InkWell(
-                    onTap: np.access
-                        ? _openPlayer
-                        : () => showMusicAccess(context),
+                    onTap: _openPlayer,
                     child: Row(
                       children: [
                         const SizedBox(width: 7),
@@ -74,20 +63,14 @@ class _MusicBarState extends State<MusicBar> {
                           child: SizedBox(
                             width: 36,
                             height: 36,
-                            child: named && t!.art != null
-                                ? Image.memory(
-                                    t.art!,
-                                    fit: BoxFit.cover,
-                                    gaplessPlayback: true,
-                                  )
-                                : const ColoredBox(
-                                    color: C.redDim,
-                                    child: Icon(
-                                      Icons.music_note,
-                                      size: 20,
-                                      color: C.red,
-                                    ),
-                                  ),
+                            child: const ColoredBox(
+                              color: C.redDim,
+                              child: Icon(
+                                Icons.music_note,
+                                size: 20,
+                                color: C.red,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -97,7 +80,7 @@ class _MusicBarState extends State<MusicBar> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                title,
+                                tr('Music'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -105,16 +88,15 @@ class _MusicBarState extends State<MusicBar> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              if (sub.isNotEmpty)
-                                Text(
-                                  sub,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    color: C.text2,
-                                  ),
+                              Text(
+                                tr('Tap to open YouTube Music'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: C.text2,
                                 ),
+                              ),
                             ],
                           ),
                         ),
@@ -124,10 +106,8 @@ class _MusicBarState extends State<MusicBar> {
                 ),
                 _btn(Icons.skip_previous_rounded, tr('Previous'), np.previous),
                 _btn(
-                  t?.playing == true
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                  t?.playing == true ? tr('Pause') : tr('Play'),
+                  np.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  np.playing ? tr('Pause') : tr('Play'),
                   np.toggle,
                   color: C.red,
                 ),
@@ -157,51 +137,3 @@ class _MusicBarState extends State<MusicBar> {
     icon: Icon(icon, size: 30, color: color),
   );
 }
-
-/// Explains the one-time Android permission behind track names.
-Future<void> showMusicAccess(BuildContext context) => showModalBottomSheet(
-  context: context,
-  isScrollControlled: true,
-  builder: (ctx) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(tr('SHOW TRACK NAMES'), style: disp(28)),
-          const SizedBox(height: 10),
-          Text(
-            tr(
-              'The buttons already work. To see the track, Android asks for "notification access" for Lightweight Baby. The app uses it only for the player and does not read your notifications.',
-            ),
-            style: const TextStyle(color: C.text2, height: 1.4),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            tr(
-              'If Android says "Restricted setting": open App info below, tap ⋮ in the top corner → Allow restricted settings, then come back here.',
-            ),
-            style: const TextStyle(color: C.text2, height: 1.4),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: NowPlaying.instance.openAccessSettings,
-              child: Text(tr('Allow notification access')),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: NowPlaying.instance.openAppInfo,
-              child: Text(tr('App info')),
-            ),
-          ),
-        ],
-      ),
-    ),
-  ),
-);

@@ -266,7 +266,7 @@ class SettingsScreen extends StatelessWidget {
           _group([
             ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text(tr('Lightweight Baby v1.7.0')),
+              title: Text(tr('Lightweight Baby v1.7.1')),
               subtitle: Text(
                 tr(
                   'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder. Meal photos are sent to the Claude API (Anthropic) only when you ask for an estimate.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',

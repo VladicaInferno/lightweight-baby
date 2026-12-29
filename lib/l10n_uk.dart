@@ -643,16 +643,10 @@ const uk = <String, String>{
   'No music app found': 'Музичний застосунок не знайдено',
   'Music': 'Музика',
   'Tap to open YouTube Music': 'Натисни, щоб відкрити YouTube Music',
-  'Tap to show track names': 'Натисни, щоб бачити назви треків',
   'Previous': 'Попередній',
   'Pause': 'Пауза',
   'Play': 'Грати',
   'Next': 'Наступний',
-  'SHOW TRACK NAMES': 'НАЗВИ ТРЕКІВ',
-  'The buttons already work. To see the track, Android asks for "notification access" for Lightweight Baby. The app uses it only for the player and does not read your notifications.': 'Кнопки вже працюють. Щоб бачити трек, Android просить «доступ до сповіщень» для Lightweight Baby. Застосунок використовує його лише для плеєра і не читає твої сповіщення.',
-  'If Android says "Restricted setting": open App info below, tap ⋮ in the top corner → Allow restricted settings, then come back here.': 'Якщо Android пише «Обмежене налаштування»: відкрий нижче «Про застосунок», натисни ⋮ у верхньому куті → «Дозволити обмежені налаштування» і повернися сюди.',
-  'Allow notification access': 'Дозволити доступ до сповіщень',
-  'App info': 'Про застосунок (Android)',
   'My products & notes for Claude': 'Мої продукти й нотатки для Claude',
   'Protein, yogurt… what you eat often': 'Протеїн, йогурт… те, що їси часто',
   'MY PRODUCTS': 'МОЇ ПРОДУКТИ',
@@ -682,7 +676,7 @@ const uk = <String, String>{
   'Serving': 'Порція',
   'e.g. 1 scoop': 'напр. 1 мірна ложка',
   'No label found for this product. Add the brand and flavour, or type the values from the pack.': 'Етикетку цього продукту не знайдено. Додай бренд і смак або введи значення з упаковки.',
-  'Lightweight Baby v1.7.0': 'Lightweight Baby v1.7.0',
+  'Lightweight Baby v1.7.1': 'Lightweight Baby v1.7.1',
 };
 
 /// Built-in exercise names by exercise id.

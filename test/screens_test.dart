@@ -340,23 +340,12 @@ void main() {
       const MethodChannel('lwb/media'),
       (c) async {
         calls.add(c.method);
-        return c.method == 'state'
-            ? {
-                'access': true,
-                'title': 'Eye of the Tiger',
-                'artist': 'Survivor',
-                'playing': true,
-                'app': 'com.google.android.apps.youtube.music',
-                'artKey': 'a',
-                'art': File('assets/logo_mark.png').readAsBytesSync(),
-              }
-            : null;
+        return c.method == 'playing' ? true : null;
       },
     );
     st.startSession(st.activePlan!, 0);
     st.active!.currentIndex = 1;
     await shot(tester, WorkoutScreen(key: UniqueKey()), '24_workout_music');
-    expect(find.text('Eye of the Tiger'), findsOneWidget);
     await tester.tap(find.byTooltip('Pause'));
     await tester.tap(find.byTooltip('Next'));
     await tester.pump(const Duration(seconds: 1));
