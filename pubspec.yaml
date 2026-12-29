@@ -1,7 +1,7 @@
 name: lightweight_baby
 description: "Lightweight Baby - offline strength training tracker."
 publish_to: 'none'
-version: 1.7.1+12
+version: 1.7.2+13
 
 environment:
   sdk: ^3.14.3

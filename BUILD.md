@@ -63,11 +63,13 @@ watch_match.dart sums the records and handles blocks that cross the workout's bo
 go to Drive as watch_kcal_records.csv, to compare with the watch. The heart-rate estimate (Keytel) has
 resting energy (Mifflin-St Jeor) taken off.
 
-## Music bar (v1.7, Android)
-lib/media/ + MediaControl.kt, channel lwb/media, polled once a second while the workout screen is
-open. Only media key events and AudioManager.isMusicActive, no permission. Do NOT add a
-NotificationListenerService (needed for track names): Play Protect refuses to install sideloaded
-APKs that declare one. That is what happened to v1.7.0.
+## Exercise page (v1.7)
+Never scrolls. ZoomToFit (lib/zoom_to_fit.dart) scales the blocks to the height, the picture takes
+what is left. test/workout_fit_test.dart checks phones, large text and tablets.
+
+## No notification access
+Do not add a NotificationListenerService (v1.7.0 had one for a music bar, since removed): Play
+Protect refuses to install sideloaded APKs that declare one.
 
 ## My products (v1.7)
 lib/food/my_food.dart, screens/my_foods.dart. foodContext() puts products and settings.foodNote in

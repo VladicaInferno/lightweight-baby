@@ -93,10 +93,6 @@
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
         <package android:name="com.google.android.apps.healthdata"/>
-        <!-- players the music bar can open -->
-        <package android:name="com.google.android.apps.youtube.music"/>
-        <package android:name="com.google.android.youtube"/>
-        <package android:name="com.spotify.music"/>
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
         </intent>

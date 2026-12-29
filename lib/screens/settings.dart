@@ -9,7 +9,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../cloud/drive_backup.dart';
-import '../media/now_playing.dart';
 import '../csv_io.dart';
 import '../notifications.dart';
 import '../onboarding/hints.dart';
@@ -146,20 +145,6 @@ class SettingsScreen extends StatelessWidget {
                 st.changed();
               },
             ),
-            if (NowPlaying.instance.supported)
-              SwitchListTile(
-                secondary: const Icon(Icons.music_note_outlined),
-                title: Text(tr('Music controls during workout')),
-                subtitle: Text(
-                  tr('YouTube Music, YouTube, Spotify and other players'),
-                  style: const TextStyle(color: C.text3),
-                ),
-                value: s.musicBar,
-                onChanged: (v) {
-                  s.musicBar = v;
-                  st.changed();
-                },
-              ),
           ]),
           SectionTitle(tr('Weigh-in reminder')),
           _group([
@@ -266,7 +251,7 @@ class SettingsScreen extends StatelessWidget {
           _group([
             ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text(tr('Lightweight Baby v1.7.1')),
+              title: Text(tr('Lightweight Baby v1.7.2')),
               subtitle: Text(
                 tr(
                   'Data is stored on this phone. Google Drive backup is optional and writes only to its own folder. Meal photos are sent to the Claude API (Anthropic) only when you ask for an estimate.\nExercise photos: Free Exercise DB (public domain, Unlicense).\nFont: Bebas Neue (SIL OFL).',

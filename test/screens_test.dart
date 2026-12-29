@@ -9,7 +9,6 @@ import 'package:lightweight_baby/food/meal.dart';
 import 'package:lightweight_baby/food/my_food.dart';
 import 'package:lightweight_baby/health/health_data.dart';
 import 'package:lightweight_baby/main.dart';
-import 'package:lightweight_baby/media/now_playing.dart';
 import 'package:lightweight_baby/models.dart';
 import 'package:lightweight_baby/seed.dart';
 import 'package:lightweight_baby/screens/finish.dart';
@@ -168,9 +167,10 @@ void main() {
     WidgetTester tester,
     Widget w,
     String name, {
+    Size size = const Size(1080, 2400), // ~Pixel 9 Pro XL aspect
     Future<void> Function()? act,
   }) async {
-    tester.view.physicalSize = const Size(1080, 2400); // ~Pixel 9 Pro XL aspect
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -250,6 +250,18 @@ void main() {
     st.startSession(st.activePlan!, 0);
     st.active!.currentIndex = 1;
     await shot(tester, WorkoutScreen(key: UniqueKey()), '08_workout_bench');
+    await shot(
+      tester,
+      WorkoutScreen(key: UniqueKey()),
+      '08c_workout_small',
+      size: const Size(945, 1764), // 360×672 dp
+    );
+    await shot(
+      tester,
+      WorkoutScreen(key: UniqueKey()),
+      '08d_workout_tablet',
+      size: const Size(2100, 3150), // 800×1200 dp
+    );
     // last time 12 reps on the bench: the "Lightweight!" prompt shows
     final benchLast = st.lastResult('bench_press', excludeId: st.active!.id)!;
     final keepReps = benchLast.$1.reps;
@@ -332,31 +344,6 @@ void main() {
       ),
       '23_meal_new_photo',
     );
-
-    // v1.7: music bar on the workout screen
-    final np = NowPlaying.instance..debugSupported = true;
-    final calls = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('lwb/media'),
-      (c) async {
-        calls.add(c.method);
-        return c.method == 'playing' ? true : null;
-      },
-    );
-    st.startSession(st.activePlan!, 0);
-    st.active!.currentIndex = 1;
-    await shot(tester, WorkoutScreen(key: UniqueKey()), '24_workout_music');
-    await tester.tap(find.byTooltip('Pause'));
-    await tester.tap(find.byTooltip('Next'));
-    await tester.pump(const Duration(seconds: 1));
-    expect(calls, containsAll(['pause', 'next']));
-    st.discardActive();
-    // the bar stops asking once the workout is closed
-    await tester.pumpWidget(const SizedBox());
-    calls.clear();
-    await tester.pump(const Duration(seconds: 3));
-    expect(calls, isEmpty);
-    np.debugSupported = null;
 
     // calories from the watch and the app's own estimate
     final ses = st.sessions.last

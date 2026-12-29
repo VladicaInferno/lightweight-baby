@@ -4,11 +4,8 @@ The Telegram bot posts the section of the released version to the testers
 group when the GitHub Release has no notes of its own. Add a new section at
 the top for every version, headed `## <version>`.
 
-## 1.7.1
-- Fixed: Google Play Protect blocked installing 1.7.0. The app no longer declares notification access, so the music bar has its buttons but no track name.
-
-## 1.7.0
-- **Music on the workout screen:** a slim bar with previous, play / pause and next. Works with YouTube Music, YouTube, Spotify and other players (Android). Can be turned off in Settings → Training.
+## 1.7.2
+- **The exercise page fits the screen:** no more scrolling, everything adjusts to the size of the phone and the picture takes the free space.
 - **System bar stays during a workout:** the workout screen no longer hides the status bar and the gesture bar, so switching apps takes one swipe.
 - **Calories burned** now means the workout's active calories, the big number in Mi Fitness. A line under the numbers says where they come from, and the app's own heart-rate estimate is marked with ≈ everywhere and no longer includes resting calories.
 - Calories the watch writes in long blocks are no longer cut off at the start and end of the workout.

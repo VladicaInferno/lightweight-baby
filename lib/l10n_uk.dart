@@ -637,16 +637,6 @@ const uk = <String, String>{
   '≈ The app estimated this from your heart rate: the watch has not sent its calories yet. It is replaced by itself once they arrive.': '≈ Застосунок оцінив це за пульсом: годинник ще не передав калорії. Число заміниться саме, щойно вони надійдуть.',
   'Calories typed by hand: syncing never changes them.':
       'Калорії введено вручну: синхронізація їх не змінює.',
-  'Music controls during workout': 'Керування музикою під час тренування',
-  'YouTube Music, YouTube, Spotify and other players':
-      'YouTube Music, YouTube, Spotify та інші плеєри',
-  'No music app found': 'Музичний застосунок не знайдено',
-  'Music': 'Музика',
-  'Tap to open YouTube Music': 'Натисни, щоб відкрити YouTube Music',
-  'Previous': 'Попередній',
-  'Pause': 'Пауза',
-  'Play': 'Грати',
-  'Next': 'Наступний',
   'My products & notes for Claude': 'Мої продукти й нотатки для Claude',
   'Protein, yogurt… what you eat often': 'Протеїн, йогурт… те, що їси часто',
   'MY PRODUCTS': 'МОЇ ПРОДУКТИ',
@@ -676,7 +666,7 @@ const uk = <String, String>{
   'Serving': 'Порція',
   'e.g. 1 scoop': 'напр. 1 мірна ложка',
   'No label found for this product. Add the brand and flavour, or type the values from the pack.': 'Етикетку цього продукту не знайдено. Додай бренд і смак або введи значення з упаковки.',
-  'Lightweight Baby v1.7.1': 'Lightweight Baby v1.7.1',
+  'Lightweight Baby v1.7.2': 'Lightweight Baby v1.7.2',
 };
 
 /// Built-in exercise names by exercise id.
