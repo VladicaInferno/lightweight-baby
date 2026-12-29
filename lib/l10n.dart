@@ -30,6 +30,28 @@ DateFormat df(String pattern) => DateFormat(pattern, dateLocale);
 String exName(Exercise e) =>
     appLang == 'uk' && !e.custom ? (ukExercises[e.id] ?? e.name) : e.name;
 
+/// How a workout's calories are shown.
+extension KcalText on Session {
+  /// "≈" in front of a number the app estimated itself.
+  String get kcalApprox => kcalSrc == KcalSrc.hr ? '≈' : '';
+
+  /// One line that says where the number comes from (null = nothing to say).
+  String? get kcalNote => calories == null
+      ? null
+      : switch (kcalSrc) {
+          KcalSrc.watch => tr(
+            'Burned by this workout alone, from the watch (active calories, the big number in Mi Fitness). Total calories there also include what the body burns at rest.',
+          ),
+          KcalSrc.hr => tr(
+            '≈ The app estimated this from your heart rate: the watch has not sent its calories yet. It is replaced by itself once they arrive.',
+          ),
+          KcalSrc.manual => tr(
+            'Calories typed by hand: syncing never changes them.',
+          ),
+          _ => null,
+        };
+}
+
 /// Names the user can edit (plan, training day, watch workout) are shown
 /// translated only when they are still the app's own default text, such as
 /// the starter plan's day names or a watch workout type; anything the user

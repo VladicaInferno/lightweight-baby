@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
 import 'food/meal.dart';
+import 'food/my_food.dart';
 import 'health/health_data.dart';
 import 'health/watch_match.dart';
 import 'models.dart';
@@ -26,6 +27,7 @@ class AppStore extends ChangeNotifier {
   List<BodyWeightEntry> bodyWeights = []; // sorted by date
   AppSettings settings = AppSettings();
   List<Meal> meals = []; // sorted by time
+  List<MyFood> myFoods = []; // products the user eats often (v1.7)
   Map<String, DayEnergy> dayEnergy = {}; // by dateKey, from Health Connect
   // More Health Connect data, kept for the Drive export (v1.5).
   Map<String, HealthDay> healthDays = {}; // by dateKey
@@ -102,6 +104,10 @@ class AppStore extends ChangeNotifier {
             .map((e) => Meal.fromJson(Map<String, dynamic>.from(e)))
             .toList()
           ..sort((a, b) => a.time.compareTo(b.time));
+    myFoods = [
+      for (final e in (j['myFoods'] as List? ?? []))
+        MyFood.fromJson(Map<String, dynamic>.from(e)),
+    ];
     healthDays = {};
     for (final e in (j['healthDays'] as List? ?? [])) {
       final d = HealthDay.fromJson(Map<String, dynamic>.from(e));
@@ -135,6 +141,7 @@ class AppStore extends ChangeNotifier {
     'bodyWeights': bodyWeights.map((e) => e.toJson()).toList(),
     'settings': settings.toJson(),
     'meals': meals.map((e) => e.toJson()).toList(),
+    'myFoods': myFoods.map((e) => e.toJson()).toList(),
     'dayEnergy': dayEnergy.values.map((e) => e.toJson()).toList(),
     'healthDays': healthDays.values.map((e) => e.toJson()).toList(),
     'sleeps': sleeps.values.map((e) => e.toJson()).toList(),
@@ -437,6 +444,22 @@ class AppStore extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Adds [f] or replaces the product with the same id.
+  void upsertMyFood(MyFood f) {
+    final i = myFoods.indexWhere((x) => x.id == f.id);
+    if (i >= 0) {
+      myFoods[i] = f;
+    } else {
+      myFoods.add(f);
+    }
+    changed();
+  }
+
+  void deleteMyFood(String id) {
+    myFoods.removeWhere((x) => x.id == id);
+    changed();
+  }
+
   void putDayEnergy(List<DayEnergy> list) {
     for (final e in list) {
       dayEnergy[dateKey(e.date)] = e;
@@ -458,6 +481,7 @@ class AppStore extends ChangeNotifier {
     bodyWeights = [];
     settings = AppSettings();
     meals = [];
+    myFoods = [];
     dayEnergy = {};
     healthDays = {};
     sleeps = {};

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../media/music_bar.dart';
 import '../models.dart';
 import '../onboarding/hints.dart';
 import '../store.dart';
@@ -34,7 +35,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     if (st.settings.keepScreenOn) WakelockPlus.enable().catchError((_) {});
     if (!Hints.seen(Hints.workout)) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -74,7 +74,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   @override
   void dispose() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     WakelockPlus.disable().catchError((_) {});
     _pc.dispose();
     super.dispose();
@@ -276,6 +275,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           child: Column(
             children: [
               _TopBar(session: s, onClose: _close, onList: _showList),
+              if (MusicBar.shown) const MusicBar(),
               Expanded(
                 child: PageView.builder(
                   controller: _pc,
@@ -504,8 +504,10 @@ class _ExercisePageState extends State<_ExercisePage> {
     final last = st.lastResult(ex.id, excludeId: widget.session.id);
     final rec = widget.session.entryFor(ex.id);
     final size = MediaQuery.sizeOf(context);
-    final imgH = (size.width - 32) * 0.56 > size.height * 0.21
-        ? size.height * 0.21
+    // a little shorter when the music bar takes its place
+    final maxH = size.height * (MusicBar.shown ? 0.165 : 0.21);
+    final imgH = (size.width - 32) * 0.56 > maxH
+        ? maxH
         : (size.width - 32) * 0.56;
 
     return Column(

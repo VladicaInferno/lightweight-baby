@@ -1,3 +1,4 @@
+import '../food/nutrition.dart' show mifflinBmr;
 import '../models.dart';
 import '../store.dart';
 
@@ -82,16 +83,66 @@ class WatchWorkout {
 
   String get sourceLabel => appLabel(source);
 
-  /// Calories burned to show for this workout: the watch's total when it
-  /// wrote one, else its active kcal. Null when missing or clearly not
-  /// complete yet: Mi Fitness sometimes writes the session long before (or
-  /// without) its calories, e.g. 25 kcal for an 85 min workout.
+  /// Calories burned to show for this workout: the active kcal (the big
+  /// number in Mi Fitness, without what the body burns at rest anyway), else
+  /// the total when the watch wrote only that. Null when missing or clearly
+  /// not complete yet: Mi Fitness sometimes writes the session long before
+  /// (or without) its calories, e.g. 25 kcal for an 85 min workout.
   int? get kcal {
-    final v = totalKcal ?? activeKcal;
-    if (v == null || v <= 0) return null;
-    if (!plausibleKcal(v, durationMin)) return null;
-    return v;
+    for (final v in [activeKcal, totalKcal]) {
+      if (v != null && v > 0 && plausibleKcal(v, durationMin)) return v;
+    }
+    return null;
   }
+}
+
+/// One calorie record as the watch app wrote it to the health store.
+class KcalRecord {
+  final DateTime start;
+  final DateTime end;
+  final double kcal;
+  final String source;
+  const KcalRecord(this.start, this.end, this.kcal, [this.source = '']);
+}
+
+/// Active kcal a person burns per minute of ordinary time around a workout.
+const _ambientKcalPerMin = 0.5;
+
+/// Calories of the workout [start]..[end] out of [records].
+///
+/// Watch apps may write calories in blocks (e.g. per hour) that begin before
+/// the workout or end after it. Splitting such a block evenly by time gives
+/// too little, because nearly all of it was burned in the workout. So the
+/// time outside counts at an ordinary rate and the rest goes to the workout,
+/// limited to a believable rate so a long walk before it is not swallowed.
+double workoutKcal(DateTime start, DateTime end, Iterable<KcalRecord> records) {
+  double inside = 0, insideMin = 0;
+  final crossing = <(KcalRecord, double, double)>[]; // record, in, out (min)
+  for (final r in records) {
+    final span = r.end.difference(r.start).inMilliseconds / 60000;
+    if (span <= 0) {
+      if (!r.start.isBefore(start) && !r.start.isAfter(end)) inside += r.kcal;
+      continue;
+    }
+    final o = overlap(start, end, r.start, r.end).inMilliseconds / 60000;
+    if (o <= 0) continue;
+    if (span - o < 0.001) {
+      inside += r.kcal;
+      insideMin += o;
+    } else {
+      crossing.add((r, o, span - o));
+    }
+  }
+  final rate = insideMin >= 10 ? inside / insideMin : 8.0;
+  var sum = inside;
+  for (final (r, o, out) in crossing) {
+    final even = r.kcal * o / (o + out);
+    final most = rate * 1.25 * o;
+    var v = r.kcal - out * _ambientKcalPerMin;
+    if (v > most) v = most;
+    sum += v > even ? v : even;
+  }
+  return sum;
 }
 
 /// A strength workout burns at least ~2 kcal per minute; less than that over
@@ -122,17 +173,26 @@ int? kcalFromHeartRate({
   return (kjPerMin / 4.184 * minutes).round();
 }
 
-/// Heart-rate estimate for [s] from the user's profile, or null.
+/// Heart-rate estimate from the user's profile, or null. The formula gives
+/// all energy spent, so what the body burns at rest in that time is taken
+/// off: the result is comparable to the watch's active calories.
 int? estimateKcal(AppStore st, int? avgHr, int minutes) {
   final set = st.settings;
   final w = st.bodyWeights.isEmpty ? null : st.bodyWeights.last.kg;
-  return kcalFromHeartRate(
+  final age = set.birthYear > 0 ? DateTime.now().year - set.birthYear : null;
+  final gross = kcalFromHeartRate(
     avgHr: avgHr,
     minutes: minutes,
     sex: set.sex,
-    age: set.birthYear > 0 ? DateTime.now().year - set.birthYear : null,
+    age: age,
     weightKg: w,
   );
+  if (gross == null) return null;
+  final bmr =
+      mifflinBmr(sex: set.sex, weightKg: w, heightCm: set.heightCm, age: age) ??
+      w! * 24; // ~1 kcal per kg and hour
+  final net = (gross - bmr / 1440 * minutes).round();
+  return net > 0 ? net : null;
 }
 
 Duration overlap(
@@ -175,7 +235,8 @@ void applyWatch(Session s, WatchWorkout w, {bool fillOnly = false}) {
   if (k != null && s.kcalSrc != KcalSrc.manual) {
     s.calories = k;
     s.kcalSrc = KcalSrc.watch;
-  } else if (s.calories == null && s.kcalSrc != KcalSrc.manual) {
+  } else if (s.kcalSrc == KcalSrc.hr ||
+      (s.calories == null && s.kcalSrc != KcalSrc.manual)) {
     // no usable watch calories (yet): estimate from heart rate
     final mins = s.durationMin ?? w.durationMin;
     final e = estimateKcal(AppStore.instance, s.avgHr, mins);

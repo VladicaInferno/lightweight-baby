@@ -75,6 +75,11 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
   /// Watch workouts of the last [days] days, newest first.
   List<WatchWorkout> recent = [];
 
+  /// The raw active-calorie records behind each watch workout, by workout id
+  /// (with the workout's start). Exported so a number that differs from the
+  /// watch can be traced; not stored on the phone.
+  final Map<String, (DateTime, List<KcalRecord>)> kcalRecords = {};
+
   bool get enabled => AppStore.instance.settings.healthConnect;
   bool get supported => Platform.isAndroid || Platform.isIOS;
 
@@ -453,23 +458,25 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
     final start = p.dateFrom, end = p.dateTo;
     final src = p.sourceName;
 
-    double? sumOf(List<HealthDataPoint> list) {
+    double? sumOf(List<HealthDataPoint> list, {bool keep = false}) {
       // Only the workout app's own records when it wrote any (other apps,
       // e.g. the phone, can record the same calories again).
       final own = list.where((e) => e.sourceName == src).toList();
       final use = own.isNotEmpty ? own : list;
       if (use.isEmpty) return null;
-      double sum = 0;
-      for (final e in use) {
-        final val = e.value;
-        if (val is! NumericHealthValue) continue;
-        final span = e.dateTo.difference(e.dateFrom).inMilliseconds;
-        final o = overlap(start, end, e.dateFrom, e.dateTo).inMilliseconds;
-        // records that cross the workout's bounds count by their share
-        final share = span <= 0 ? 1.0 : (o / span).clamp(0.0, 1.0);
-        sum += val.numericValue.toDouble() * share;
-      }
-      return sum;
+      final seen = <String>{};
+      final recs = [
+        for (final e in use)
+          if (e.value is NumericHealthValue && seen.add(e.uuid))
+            KcalRecord(
+              e.dateFrom,
+              e.dateTo,
+              (e.value as NumericHealthValue).numericValue.toDouble(),
+              e.sourceName,
+            ),
+      ];
+      if (keep) kcalRecords[p.uuid] = (start, recs);
+      return workoutKcal(start, end, recs);
     }
 
     int? active, total, avg, max;
@@ -479,7 +486,7 @@ class HealthSync extends ChangeNotifier with WidgetsBindingObserver {
         startTime: start,
         endTime: end,
       );
-      final s = sumOf(kcal);
+      final s = sumOf(kcal, keep: true);
       if (s != null && s > 0) active = s.round();
     } catch (e) {
       debugPrint('active kcal: $e');

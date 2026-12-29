@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import 'meal.dart';
+import 'my_food.dart';
 import '../l10n.dart';
 
 /// Result of one estimate.
@@ -175,6 +176,11 @@ How to estimate:
   carbohydrates. Assume typical home cooking (some oil when food is fried).
 - If the user's note gives weights, brands, ingredients or the portion eaten,
   trust the note over the photo.
+- The user may list their own products with values from the label. When the
+  note names one (also by nickname, in any language or spelling) or it is
+  clearly in the photo, use exactly those values, scaled by the amount; one
+  serving when no amount is given. Do not round them and do not add a listed
+  product that was not eaten.
 - The totals must equal the sum of the items. Round grams to 5 g, kcal to
   whole numbers and macros to 1 decimal.
 - Write dish and item names short and plain (e.g. "Buckwheat with chicken
@@ -245,13 +251,15 @@ How to estimate:
     String? text,
     bool structured = true,
     String lang = 'en',
+    String context = '',
   }) {
     final note = (text ?? '').trim();
-    final ask = jpeg != null
+    final what = jpeg != null
         ? (note.isEmpty
               ? 'Estimate this meal.'
               : 'Estimate this meal. My note: $note')
         : 'Estimate this meal from my description: $note';
+    final ask = context.isEmpty ? what : '$context\n\n$what';
     return {
       'model': model,
       'max_tokens': 8000,
@@ -349,10 +357,13 @@ How to estimate:
   }
 
   /// Sends a photo (JPEG) and/or a text description.
+  ///
+  /// [context]: the user's products and standing note, see [foodContext].
   Future<FoodEstimate> estimate({
     required String modelKey,
     Uint8List? jpeg,
     String? text,
+    String context = '',
   }) async {
     final key = await this.key();
     if (key == null || key.isEmpty) {
@@ -364,32 +375,17 @@ How to estimate:
       throw FoodAIException(tr('Describe the meal or take a photo.'));
     }
     final model = modelId(modelKey);
-    Future<http.Response> send(bool structured) async {
-      final c = clientFactory();
-      try {
-        return await c
-            .post(
-              Uri.parse(_url),
-              headers: {
-                'x-api-key': key,
-                'anthropic-version': _version,
-                'content-type': 'application/json',
-              },
-              body: jsonEncode(
-                requestBody(
-                  model: model,
-                  jpeg: jpeg,
-                  text: text,
-                  structured: structured,
-                  lang: appLang,
-                ),
-              ),
-            )
-            .timeout(const Duration(seconds: 90));
-      } finally {
-        c.close();
-      }
-    }
+    Future<http.Response> send(bool structured) => _post(
+      key,
+      requestBody(
+        model: model,
+        jpeg: jpeg,
+        text: text,
+        structured: structured,
+        lang: appLang,
+        context: context,
+      ),
+    );
 
     try {
       var r = await send(true);
@@ -408,5 +404,135 @@ How to estimate:
     } on TimeoutException {
       throw FoodAIException(tr('Claude did not answer in time. Try again.'));
     }
+  }
+
+  Future<http.Response> _post(String key, Map<String, dynamic> body) async {
+    final c = clientFactory();
+    try {
+      return await c
+          .post(
+            Uri.parse(_url),
+            headers: {
+              'x-api-key': key,
+              'anthropic-version': _version,
+              'content-type': 'application/json',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 90));
+    } finally {
+      c.close();
+    }
+  }
+
+  // ------------------------------------------------- product lookup (v1.7)
+
+  static const _lookupSystem = '''
+You look up the nutrition label of one packaged food or supplement for a food
+log. Search the web; prefer the manufacturer's page, then large shops that show
+the label. Match brand, product line and flavour as closely as the name allows.
+Report values per serving as printed on the label, plus the serving size in
+grams. Never fill in numbers from memory or from a similar product: if no page
+shows this product's label, set found to false.
+
+End with one JSON object and nothing after it, with the keys:
+found (boolean), name (string: brand, product, flavour), serving (string: how
+the label names it, e.g. "1 scoop"), serving_g, kcal, protein_g, fat_g, carbs_g
+(numbers per serving), source_url (string: the page the numbers come from),
+notes (string: one short sentence on anything uncertain, else empty).''';
+
+  /// Builds the lookup request. Public for tests.
+  static Map<String, dynamic> lookupBody({
+    required String model,
+    required List<Map<String, dynamic>> messages,
+  }) => {
+    'model': model,
+    'max_tokens': 8000,
+    'system': _lookupSystem,
+    'output_config': {'effort': 'low'},
+    'tools': [
+      {
+        'type': 'web_search_20260318',
+        'name': 'web_search',
+        'max_uses': 3,
+        // plain searches: one label needs no code-filtered results
+        'allowed_callers': ['direct'],
+      },
+    ],
+    'messages': messages,
+  };
+
+  /// Finds a product's label values on the web. One request with up to three
+  /// searches; the user checks and saves the result, so estimates need none.
+  Future<ProductInfo> lookupProduct(String query, {String? modelKey}) async {
+    final key = await this.key();
+    if (key == null || key.isEmpty) {
+      throw FoodAIException(
+        tr('Add your Claude API key in Settings → Food AI first.'),
+      );
+    }
+    final model = modelId(modelKey ?? 'haiku');
+    final lang = appLang == 'uk' ? ' Write notes in Ukrainian.' : '';
+    final messages = <Map<String, dynamic>>[
+      {'role': 'user', 'content': 'Product: ${query.trim()}$lang'},
+    ];
+    try {
+      // a long search can pause: send the answer back to let it go on
+      for (var i = 0; i < 4; i++) {
+        final r = await _post(
+          key,
+          lookupBody(model: model, messages: messages),
+        );
+        final body = utf8.decode(r.bodyBytes);
+        if (r.statusCode != 200) {
+          throw FoodAIException(_error(r.statusCode, body));
+        }
+        final j = jsonDecode(body) as Map<String, dynamic>;
+        if (j['stop_reason'] == 'pause_turn') {
+          messages.add({'role': 'assistant', 'content': j['content']});
+          continue;
+        }
+        return parseProduct(j);
+      }
+      throw FoodAIException(tr('Claude did not answer in time. Try again.'));
+    } on SocketException {
+      throw FoodAIException(tr('No internet connection'));
+    } on TimeoutException {
+      throw FoodAIException(tr('Claude did not answer in time. Try again.'));
+    }
+  }
+
+  /// Reads the JSON at the end of a lookup answer. Public for tests.
+  static ProductInfo parseProduct(Map<String, dynamic> j) {
+    if (j['stop_reason'] == 'refusal') {
+      throw FoodAIException(tr('Could not read the answer. Try again.'));
+    }
+    final text = [
+      for (final b in (j['content'] as List? ?? []))
+        if (b is Map && b['type'] == 'text') '${b['text']}',
+    ].join();
+    // the object is flat, so its "{" is the last one
+    final start = text.lastIndexOf('{'), end = text.lastIndexOf('}');
+    if (start < 0 || end <= start) {
+      throw FoodAIException(tr('Could not read the answer. Try again.'));
+    }
+    final ProductInfo p;
+    try {
+      p = ProductInfo.fromJson(
+        Map<String, dynamic>.from(
+          jsonDecode(text.substring(start, end + 1)) as Map,
+        ),
+      );
+    } catch (_) {
+      throw FoodAIException(tr('Could not read the answer. Try again.'));
+    }
+    if (!p.found || p.kcal + p.protein + p.fat + p.carbs <= 0) {
+      throw FoodAIException(
+        tr(
+          'No label found for this product. Add the brand and flavour, or type the values from the pack.',
+        ),
+      );
+    }
+    return p;
   }
 }

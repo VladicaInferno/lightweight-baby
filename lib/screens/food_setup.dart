@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../food/food_ai.dart';
+import 'my_foods.dart';
 import '../food/nutrition.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -467,6 +468,23 @@ class FoodAiCard extends StatelessWidget {
                     AppStore.instance.changed();
                   },
                 ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.shopping_basket_outlined),
+                title: Text(tr('My products & notes for Claude')),
+                subtitle: Text(
+                  AppStore.instance.myFoods.isEmpty
+                      ? tr('Protein, yogurt… what you eat often')
+                      : AppStore.instance.myFoods
+                            .map((f) => f.label)
+                            .join(', '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: C.text3),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openMyFoods(context),
+              ),
               ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text(tr('Nutrition profile & goal')),

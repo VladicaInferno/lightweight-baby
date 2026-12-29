@@ -412,6 +412,9 @@ class AppSettings {
   int kcalTarget; // 0 = automatic
   String aiModel; // haiku | sonnet
   String language; // en | uk
+  // v1.7
+  bool musicBar; // player controls on the workout screen (Android)
+  String foodNote; // standing note sent to Claude with every estimate
   // first-run welcome and one-time hint cards (v1.4)
   bool onboarded;
   List<String> seenHints;
@@ -433,6 +436,8 @@ class AppSettings {
     this.kcalTarget = 0,
     this.aiModel = 'haiku',
     this.language = 'en',
+    this.musicBar = true,
+    this.foodNote = '',
     this.onboarded = false,
     List<String>? seenHints,
   }) : seenHints = seenHints ?? [];
@@ -454,6 +459,8 @@ class AppSettings {
     kcalTarget: _i(j['kcalTarget']) ?? 0,
     aiModel: j['aiModel'] ?? 'haiku',
     language: j['language'] == 'uk' ? 'uk' : 'en',
+    musicBar: j['musicBar'] ?? true,
+    foodNote: j['foodNote'] ?? '',
     // Data saved before v1.4 has no flag: those users already know the app.
     onboarded: j['onboarded'] ?? j.isNotEmpty,
     seenHints: [for (final h in (j['seenHints'] as List? ?? const [])) '$h'],
@@ -476,6 +483,8 @@ class AppSettings {
     'kcalTarget': kcalTarget,
     'aiModel': aiModel,
     'language': language,
+    'musicBar': musicBar,
+    'foodNote': foodNote,
     'onboarded': onboarded,
     'seenHints': seenHints,
   };

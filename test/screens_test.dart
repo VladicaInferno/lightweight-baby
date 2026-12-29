@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lightweight_baby/food/meal.dart';
+import 'package:lightweight_baby/food/my_food.dart';
 import 'package:lightweight_baby/health/health_data.dart';
 import 'package:lightweight_baby/main.dart';
+import 'package:lightweight_baby/media/now_playing.dart';
 import 'package:lightweight_baby/models.dart';
 import 'package:lightweight_baby/seed.dart';
 import 'package:lightweight_baby/screens/finish.dart';
@@ -15,6 +17,7 @@ import 'package:lightweight_baby/screens/food.dart';
 import 'package:lightweight_baby/screens/food_setup.dart';
 import 'package:lightweight_baby/screens/meal_edit.dart';
 import 'package:lightweight_baby/screens/home.dart';
+import 'package:lightweight_baby/screens/my_foods.dart';
 import 'package:lightweight_baby/screens/plans.dart';
 import 'package:lightweight_baby/screens/progress.dart';
 import 'package:lightweight_baby/screens/exercise_detail.dart';
@@ -329,5 +332,85 @@ void main() {
       ),
       '23_meal_new_photo',
     );
+
+    // v1.7: music bar on the workout screen
+    final np = NowPlaying.instance..debugSupported = true;
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('lwb/media'),
+      (c) async {
+        calls.add(c.method);
+        return c.method == 'state'
+            ? {
+                'access': true,
+                'title': 'Eye of the Tiger',
+                'artist': 'Survivor',
+                'playing': true,
+                'app': 'com.google.android.apps.youtube.music',
+                'artKey': 'a',
+                'art': File('assets/logo_mark.png').readAsBytesSync(),
+              }
+            : null;
+      },
+    );
+    st.startSession(st.activePlan!, 0);
+    st.active!.currentIndex = 1;
+    await shot(tester, WorkoutScreen(key: UniqueKey()), '24_workout_music');
+    expect(find.text('Eye of the Tiger'), findsOneWidget);
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.tap(find.byTooltip('Next'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls, containsAll(['pause', 'next']));
+    st.discardActive();
+    // the bar stops asking once the workout is closed
+    await tester.pumpWidget(const SizedBox());
+    calls.clear();
+    await tester.pump(const Duration(seconds: 3));
+    expect(calls, isEmpty);
+    np.debugSupported = null;
+
+    // calories from the watch and the app's own estimate
+    final ses = st.sessions.last
+      ..watchId = 'w'
+      ..watchSource = 'com.xiaomi.wearable'
+      ..kcalSrc = KcalSrc.hr;
+    await shot(
+      tester,
+      SessionDetailScreen(sessionId: ses.id),
+      '25_session_estimate',
+    );
+    expect(find.text('From Mi Fitness'), findsOneWidget);
+    expect(find.text('≈${ses.calories}'), findsOneWidget);
+
+    st.upsertMyFood(
+      MyFood(
+        id: 'f1',
+        name: 'Whey protein, chocolate',
+        nickname: 'Protein',
+        serving: '1 scoop',
+        servingG: 39,
+        kcal: 140,
+        protein: 30,
+        fat: 1,
+        carbs: 2,
+      ),
+    );
+    await shot(tester, const MyFoodsScreen(), '26_my_products');
+    await shot(tester, MyFoodEditScreen(food: st.myFoods.single), '27_product');
+    await shot(
+      tester,
+      MealEditScreen(
+        meal: Meal(
+          id: 'meal_text',
+          time: DateTime.now(),
+          type: MealType.snack,
+          source: 'text',
+        ),
+        isNew: true,
+      ),
+      '28_meal_products',
+      act: () async => tester.tap(find.text('Protein')),
+    );
+    expect(find.text('Protein ×1'), findsOneWidget);
   });
 }

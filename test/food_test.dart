@@ -13,6 +13,7 @@ import 'package:lightweight_baby/l10n.dart';
 import 'package:lightweight_baby/l10n_uk.dart';
 import 'package:lightweight_baby/food/food_ai.dart';
 import 'package:lightweight_baby/food/meal.dart';
+import 'package:lightweight_baby/food/my_food.dart';
 import 'package:lightweight_baby/food/nutrition.dart';
 import 'package:lightweight_baby/models.dart';
 import 'package:lightweight_baby/screens/settings.dart';
@@ -383,5 +384,96 @@ void main() {
     expect(AppStore.instance.settings.aiModel, 'sonnet');
     expect(radio('Sonnet 5.5').icon, Icons.radio_button_checked);
     expect(radio('Haiku 5.5').icon, Icons.radio_button_off);
+  });
+
+  test('my products and the standing note go with every estimate', () {
+    final st = AppStore.instance..resetForTest();
+    expect(foodContext(st), '');
+    st.upsertMyFood(
+      MyFood(
+        id: 'f1',
+        name: 'Test Whey, chocolate',
+        nickname: 'протеїн',
+        serving: '1 scoop',
+        servingG: 39,
+        kcal: 140,
+        protein: 30,
+        fat: 1,
+        carbs: 2.5,
+      ),
+    );
+    st.settings.foodNote = 'I cook without oil';
+    final b = FoodAI.requestBody(
+      model: 'm',
+      text: 'протеїн ×2',
+      context: foodContext(st),
+    );
+    final text = '${(b['messages'] as List).first['content'].last['text']}';
+    expect(text, contains('Test Whey, chocolate (I call it "протеїн")'));
+    expect(text, contains('(1 scoop, 39 g) = 140 kcal, protein 30 g'));
+    expect(text, contains('carbs 2.5 g'));
+    expect(text, contains('I cook without oil'));
+    expect(text, endsWith('протеїн ×2'));
+
+    // survive the CSV backup
+    final csv = CsvIO.export(st);
+    st.resetForTest();
+    CsvIO.import(st, csv);
+    expect(st.myFoods.single.toJson()['kcal'], 140);
+    expect(st.myFoods.single.nickname, 'протеїн');
+    expect(st.settings.foodNote, 'I cook without oil');
+  });
+
+  test('product lookup: pause, answer after a search, nothing found', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final ai = FoodAI.instance;
+    await ai.setKey('sk-ant-test-1234567890');
+    final sent = <Map<String, dynamic>>[];
+    http.Response ok(Map<String, dynamic> j) => http.Response.bytes(
+      utf8.encode(jsonEncode(j)),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+    final paused = [
+      {'type': 'server_tool_use', 'id': 's1', 'name': 'web_search'},
+    ];
+    ai.clientFactory = () => MockClient((req) async {
+      sent.add(jsonDecode(req.body) as Map<String, dynamic>);
+      if (sent.length == 1) {
+        return ok({'stop_reason': 'pause_turn', 'content': paused});
+      }
+      return ok({
+        'stop_reason': 'end_turn',
+        'content': [
+          {'type': 'text', 'text': 'Found it. '},
+          {
+            'type': 'text',
+            'text':
+                '{"found": true, "name": "Test Whey", "serving": "1 scoop", '
+                '"serving_g": 39, "kcal": 140, "protein_g": 30, "fat_g": 1, '
+                '"carbs_g": 2, "source_url": "https://example.com/w", '
+                '"notes": ""}',
+          },
+        ],
+      });
+    });
+    final p = await ai.lookupProduct('test whey');
+    expect(p.kcal, 140);
+    expect(p.sourceUrl, 'https://example.com/w');
+    expect(sent.length, 2);
+    expect(sent.last['messages'][1]['content'], paused); // sent back unchanged
+    expect(sent.first['tools'].single['name'], 'web_search');
+
+    expect(
+      () => FoodAI.parseProduct({
+        'stop_reason': 'end_turn',
+        'content': [
+          {'type': 'text', 'text': '{"found": false, "kcal": 0}'},
+        ],
+      }),
+      throwsA(isA<FoodAIException>()),
+    );
+    ai.clientFactory = http.Client.new;
+    await ai.setKey(null);
   });
 }

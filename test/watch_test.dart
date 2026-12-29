@@ -77,7 +77,7 @@ void main() {
     final s = st.sessions.firstWhere((x) => x.id == 's1');
     expect(s.watchId, 'hc-1');
     expect(s.durationMin, 79);
-    expect(s.calories, 711); // one number: the watch total
+    expect(s.calories, 540); // active kcal, the big number in Mi Fitness
     expect(s.kcalSrc, KcalSrc.watch);
     expect(s.totalKcal, 711);
     expect(s.avgHr, 112);
@@ -85,7 +85,7 @@ void main() {
     expect(st.sessions.firstWhere((x) => x.id == 's0').watchId, isNull);
     // a second sync links nothing new and keeps values
     expect(linkWatchWorkouts(st, [miFitness, run]), 0);
-    expect(s.calories, 711);
+    expect(s.calories, 540);
   });
 
   test('late heart rate fills empty fields, hand edits stay', () async {
@@ -142,7 +142,7 @@ void main() {
         sessions.first,
         endsWith('total_kcal,avg_hr,max_hr,source,watch_app'),
       );
-      expect(sessions[1], contains(',79,711,'));
+      expect(sessions[1], contains(',79,540,'));
       expect(sessions[1], endsWith(',711,112,149,watch_only,com.mi.health'));
 
       // full backup round trip keeps the watch fields
@@ -155,7 +155,7 @@ void main() {
       expect(r.watchSource, 'com.mi.health');
       expect(
         [r.durationMin, r.calories, r.totalKcal, r.avgHr, r.maxHr],
-        [79, 711, 711, 112, 149],
+        [79, 540, 711, 112, 149],
       );
       expect(r.kcalSrc, KcalSrc.watch);
     },
@@ -267,5 +267,59 @@ void main() {
     expect(p('pullups'), isFalse);
     expect(p('plank'), isFalse);
     expect(p('farmers_walk'), isFalse);
+  });
+
+  test('calories in hourly blocks are not cut off at the workout bounds', () {
+    // 684 kcal in the workout; an even split by time gives ~520
+    final start = DateTime(2026, 12, 7, 19, 17);
+    final end = DateTime(2026, 12, 7, 20, 46);
+    final blocks = [
+      KcalRecord(
+        DateTime(2026, 12, 7, 19),
+        DateTime(2026, 12, 7, 20),
+        335, // 330 in the workout + 5 before it
+      ),
+      KcalRecord(
+        DateTime(2026, 12, 7, 20),
+        DateTime(2026, 12, 7, 21),
+        358, // 354 in the workout + 4 after it
+      ),
+    ];
+    expect(workoutKcal(start, end, blocks), closeTo(684, 20));
+    // a long walk before the workout is not swallowed
+    final walk = KcalRecord(
+      DateTime(2026, 12, 7, 18, 22),
+      DateTime(2026, 12, 7, 19, 22),
+      300,
+    );
+    expect(workoutKcal(start, end, [walk]), lessThan(60));
+    // short records simply add up; those outside do not count
+    final minutes = [
+      for (var i = -10; i < 100; i++)
+        KcalRecord(
+          start.add(Duration(minutes: i)),
+          start.add(Duration(minutes: i + 1)),
+          5,
+        ),
+    ];
+    expect(workoutKcal(start, end, minutes), closeTo(89 * 5, 0.01));
+  });
+
+  test('heart-rate estimate leaves out resting energy', () async {
+    final st = await fresh();
+    st.settings
+      ..sex = 'male'
+      ..birthYear = DateTime.now().year - 30
+      ..heightCm = 180;
+    st.setBodyWeight(DateTime(2026, 12, 1), 80);
+    final gross = kcalFromHeartRate(
+      avgHr: 120,
+      minutes: 60,
+      sex: 'male',
+      age: 30,
+      weightKg: 80,
+    )!;
+    // Mifflin-St Jeor: 1780 kcal a day, 74 in this hour
+    expect(estimateKcal(st, 120, 60), closeTo(gross - 74, 1));
   });
 }

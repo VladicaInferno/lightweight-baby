@@ -375,7 +375,7 @@ class _LastWorkoutCard extends StatelessWidget {
               Expanded(
                 child: _mini(
                   tr('Burned'),
-                  s.calories == null ? '–' : '${s.calories}',
+                  s.calories == null ? '–' : '${s.kcalApprox}${s.calories}',
                   tr('kcal'),
                 ),
               ),
