@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../csv_io.dart';
+import '../health/health_sync.dart';
 import '../store.dart';
 import 'analysis_export.dart';
 import '../l10n.dart';
@@ -329,6 +330,11 @@ class DriveBackup extends ChangeNotifier with WidgetsBindingObserver {
         ('sleep.csv', AnalysisExport.sleep(st)),
         ('watch_workouts.csv', AnalysisExport.watchWorkouts(st)),
         ('health_food.csv', AnalysisExport.healthFood(st)),
+        if (HealthSync.instance.kcalRecords.isNotEmpty)
+          (
+            'watch_kcal_records.csv',
+            AnalysisExport.watchKcalRecords(HealthSync.instance.kcalRecords),
+          ),
       ]) {
         await api.put(folder, name, csv, 'text/csv');
       }

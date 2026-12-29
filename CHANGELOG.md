@@ -4,6 +4,14 @@ The Telegram bot posts the section of the released version to the testers
 group when the GitHub Release has no notes of its own. Add a new section at
 the top for every version, headed `## <version>`.
 
+## 1.7.2
+- **The exercise page fits the screen:** no more scrolling, everything adjusts to the size of the phone and the picture takes the free space.
+- **System bar stays during a workout:** the workout screen no longer hides the status bar and the gesture bar, so switching apps takes one swipe.
+- **Calories burned** now means the workout's active calories, the big number in Mi Fitness. A line under the numbers says where they come from, and the app's own heart-rate estimate is marked with ≈ everywhere and no longer includes resting calories.
+- Calories the watch writes in long blocks are no longer cut off at the start and end of the workout.
+- Fixed "From Mi Fitness via {1}".
+- **My products** (Settings → Food AI): save the protein, yogurt etc. you eat often, with values found online by Claude or typed from the pack. Then just write "protein" in a meal. There is also a note for Claude that goes with every estimate.
+
 ## 1.6.1
 - **LIGHTWEIGHT!** is no longer a pop-up that dims the screen: the "Last time" block under the exercise name turns red and holds the suggestion with +2 / +2.5 / +5. Tap one to raise the weight, or just ignore it.
 

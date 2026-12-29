@@ -401,7 +401,7 @@ class WatchLinkTile extends StatelessWidget {
     if (s.watchId == null && !hs.enabled) return const SizedBox.shrink();
     final w = hs.recent.where((x) => x.id == s.watchId).firstOrNull;
     final text = s.watchId != null
-        ? tr('From {0} via {1}', [
+        ? tr('From {0}', [
             w?.sourceLabel ??
                 WatchWorkout(
                   id: '',

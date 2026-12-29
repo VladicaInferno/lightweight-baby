@@ -302,7 +302,7 @@ class _WorkoutsTab extends StatelessWidget {
                                 if (s.durationMin != null)
                                   '${s.durationMin} ${tr('min')}',
                                 if (s.calories != null)
-                                  '${s.calories} ${tr('kcal')}',
+                                  '${s.kcalApprox}${s.calories} ${tr('kcal')}',
                                 if (s.avgHr != null) '♥ ${s.avgHr}',
                               ].join(' · '),
                               style: const TextStyle(
@@ -340,8 +340,9 @@ class SessionDetailScreen extends StatelessWidget {
     String label,
     String unit,
     int? value,
-    void Function(int?) set,
-  ) => InkWell(
+    void Function(int?) set, {
+    String prefix = '',
+  }) => InkWell(
     borderRadius: BorderRadius.circular(16),
     onTap: () async {
       final v = await askNumber(
@@ -356,7 +357,11 @@ class SessionDetailScreen extends StatelessWidget {
         AppStore.instance.updateSession(s);
       }
     },
-    child: StatTile('$label ✎', value?.toString() ?? '–', unit: unit),
+    child: StatTile(
+      '$label ✎',
+      value == null ? '–' : '$prefix$value',
+      unit: unit,
+    ),
   );
 
   @override
@@ -422,6 +427,7 @@ class SessionDetailScreen extends StatelessWidget {
                         s.calories = v;
                         s.kcalSrc = v == null ? null : KcalSrc.manual;
                       },
+                      prefix: s.kcalApprox,
                     ),
                   ),
                 ],
@@ -452,6 +458,14 @@ class SessionDetailScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              if (s.kcalNote != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+                  child: Text(
+                    s.kcalNote!,
+                    style: const TextStyle(color: C.text3, fontSize: 12),
+                  ),
+                ),
               const SizedBox(height: 10),
               WatchLinkTile(session: s),
               SectionTitle(tr('Exercises')),

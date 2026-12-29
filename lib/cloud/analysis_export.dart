@@ -369,6 +369,37 @@ class AnalysisExport {
     return _csv(rows);
   }
 
+  /// The raw calorie records behind the watch workouts, as the watch app
+  /// wrote them ([recs]: workout id → workout start and its records).
+  static String watchKcalRecords(
+    Map<String, (DateTime, List<KcalRecord>)> recs,
+  ) {
+    final rows = <List<Object?>>[
+      [
+        'workout_date',
+        'workout_start',
+        'start',
+        'end',
+        'active_kcal',
+        'source',
+      ],
+    ];
+    final list = recs.values.toList()..sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (start, rs) in list) {
+      for (final r in rs.toList()..sort((a, b) => a.start.compareTo(b.start))) {
+        rows.add([
+          _date.format(start),
+          _time.format(start),
+          r.start.toIso8601String(),
+          r.end.toIso8601String(),
+          r.kcal,
+          appLabel(r.source),
+        ]);
+      }
+    }
+    return _csv(rows);
+  }
+
   /// Food other apps wrote to Health Connect (not the app's own meals).
   static String healthFood(AppStore st) {
     final rows = <List<Object?>>[
@@ -490,6 +521,8 @@ ${HealthDay.columns.map((c) => '  ${c.$1} (${c.$2})').join(',\n')},
   (walks, runs, strength…): date, start, end, type, duration_min,
   active_kcal, total_kcal, avg_hr, max_hr, source, app_session_id (the
   session in sessions.csv it was linked to, empty if none).
+- `watch_kcal_records.csv` – raw active-calorie records behind those workouts
+  (last 30 days), for checking a workout's calories.
 - `health_food.csv` – food logged in OTHER apps that write to Health Connect
   (not the meals of this app, those are in food.csv): date, time, meal,
   name, kcal, protein_g, fat_g, carbs_g, source.

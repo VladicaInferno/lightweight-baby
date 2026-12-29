@@ -186,7 +186,6 @@ const uk = <String, String>{
   'Forearms': 'Передпліччя',
   'Forecast': 'Прогноз',
   'From your watch (optional)': 'З годинника (необов’язково)',
-  'From {0} via {1}': 'З {0} через {1}',
   'From {0}: {1}, {2}': 'З {0}: {1}, {2}',
   'Gain {0} kg per week ({1} kcal/day surplus)':
       'Набирати {0} кг на тиждень (профіцит {1} ккал/день)',
@@ -576,7 +575,6 @@ const uk = <String, String>{
   'Show tips again': 'Показати поради знову',
   'Tip cards on each screen': 'Картки з порадами на кожному екрані',
   'Tips will show again': 'Поради з’являться знову',
-  'Lightweight Baby v1.5.0': 'Lightweight Baby v1.5.0',
   'Weigh in every morning, same conditions. Daily numbers jump around, so watch the 7-day average line. Turn on the reminder in Settings.': 'Зважуйся щоранку в однакових умовах. Щоденні цифри стрибають, тож дивись на лінію середнього за 7 днів. Нагадування вмикається в Опціях.',
   'Tap START WORKOUT to begin the next day of your plan. Days go in order A → B → C and repeat. The list icon at the top opens your plans.': 'Тисни ПОЧАТИ ТРЕНУВАННЯ, щоб почати наступний день плану. Дні йдуть по черзі A → B → C і повторюються. Іконка списку вгорі відкриває плани.',
   // v1.5
@@ -633,6 +631,42 @@ const uk = <String, String>{
   'Basketball': 'Баскетбол',
   'Tennis': 'Теніс',
   'Watch': 'Годинник',
+  // v1.7
+  'From {0}': 'Дані з {0}',
+  'Burned by this workout alone, from the watch (active calories, the big number in Mi Fitness). Total calories there also include what the body burns at rest.': 'Спалено саме цим тренуванням, з годинника (активні калорії, велике число в Mi Fitness). Загальні калорії там включають і те, що тіло витрачає у спокої.',
+  '≈ The app estimated this from your heart rate: the watch has not sent its calories yet. It is replaced by itself once they arrive.': '≈ Застосунок оцінив це за пульсом: годинник ще не передав калорії. Число заміниться саме, щойно вони надійдуть.',
+  'Calories typed by hand: syncing never changes them.':
+      'Калорії введено вручну: синхронізація їх не змінює.',
+  'My products & notes for Claude': 'Мої продукти й нотатки для Claude',
+  'Protein, yogurt… what you eat often': 'Протеїн, йогурт… те, що їси часто',
+  'MY PRODUCTS': 'МОЇ ПРОДУКТИ',
+  'Add what you eat often once. Then write just "protein" or "2 scoops of protein" in a meal: Claude takes the values from here.': 'Додай один раз те, що їси часто. Потім пиши просто «протеїн» або «2 порції протеїну»: Claude візьме значення звідси.',
+  'Add product': 'Додати продукт',
+  'Note for Claude': 'Нотатка для Claude',
+  'e.g. I cook without oil. I weigh rice and buckwheat dry. Milk is always 1.5 %.':
+      'напр. готую без олії. Рис і гречку зважую сухими. Молоко завжди 1,5 %.',
+  'Sent with every meal estimate, together with the products.':
+      'Надсилається з кожною оцінкою страви разом із продуктами.',
+  'Type the brand and product first.': 'Спершу введи бренд і продукт.',
+  'Enter the name and calories per serving.':
+      'Введи назву й калорії на порцію.',
+  'Delete this product?': 'Видалити цей продукт?',
+  'Meals already logged stay as they are.': 'Уже записані страви не зміняться.',
+  'NEW PRODUCT': 'НОВИЙ ПРОДУКТ',
+  'PRODUCT': 'ПРОДУКТ',
+  'Brand, product, flavour': 'Бренд, продукт, смак',
+  'Searching the web…': 'Шукаю в інтернеті…',
+  'Find values online': 'Знайти значення в інтернеті',
+  'Claude searches the web with your API key, a few cents per search. Only once per product.': 'Claude шукає в інтернеті з твоїм API-ключем, кілька центів за пошук. Лише один раз для продукту.',
+  'Compare with the label on your pack before saving.':
+      'Звір з етикеткою на упаковці перед збереженням.',
+  'What you call it': 'Як ти це називаєш',
+  'e.g. protein': 'напр. протеїн',
+  'Per serving': 'На порцію',
+  'Serving': 'Порція',
+  'e.g. 1 scoop': 'напр. 1 мірна ложка',
+  'No label found for this product. Add the brand and flavour, or type the values from the pack.': 'Етикетку цього продукту не знайдено. Додай бренд і смак або введи значення з упаковки.',
+  'Lightweight Baby v1.7.2': 'Lightweight Baby v1.7.2',
 };
 
 /// Built-in exercise names by exercise id.

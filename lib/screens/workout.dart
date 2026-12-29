@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../onboarding/hints.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../zoom_to_fit.dart';
 import 'finish.dart';
 import '../l10n.dart';
 
@@ -34,7 +36,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     if (st.settings.keepScreenOn) WakelockPlus.enable().catchError((_) {});
     if (!Hints.seen(Hints.workout)) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -74,7 +75,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   @override
   void dispose() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     WakelockPlus.disable().catchError((_) {});
     _pc.dispose();
     super.dispose();
@@ -272,6 +272,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       },
       child: Scaffold(
         backgroundColor: C.bg,
+        // the number dialog's keyboard must not squeeze the page behind it
+        resizeToAvoidBottomInset: false,
         body: SafeArea(
           child: Column(
             children: [
@@ -503,115 +505,78 @@ class _ExercisePageState extends State<_ExercisePage> {
   Widget build(BuildContext context) {
     final last = st.lastResult(ex.id, excludeId: widget.session.id);
     final rec = widget.session.entryFor(ex.id);
-    final size = MediaQuery.sizeOf(context);
-    final imgH = (size.width - 32) * 0.56 > size.height * 0.21
-        ? size.height * 0.21
-        : (size.width - 32) * 0.56;
-
     return Column(
       children: [
+        // everything fits without scrolling: the picture takes the free
+        // space, the blocks shrink on small screens and grow on large ones
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-            children: [
-              SizedBox(
-                height: imgH,
-                child: Stack(
-                  fit: StackFit.expand,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                const gap = 10.0;
+                final h = box.maxHeight;
+                return Column(
                   children: [
-                    ExerciseAnim(ex, radius: 22),
-                    Positioned(
-                      left: 12,
-                      top: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.7),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '${widget.index + 1} / ${widget.session.exerciseOrder.length}',
-                          style: disp(18, spacing: 1.5),
-                        ),
-                      ),
-                    ),
-                    if (ex.instructions.isNotEmpty)
-                      Positioned(
-                        right: 6,
-                        top: 6,
-                        child: IconButton.filled(
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.black.withValues(
-                              alpha: 0.7,
+                    Expanded(child: _picture(rec)),
+                    const SizedBox(height: gap),
+                    ZoomToFit(
+                      height: h,
+                      minRest: gap + (h * 0.16).clamp(48, 120),
+                      wantRest: gap + math.min(box.maxWidth * 0.56, h * 0.32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            exName(ex).toUpperCase(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: disp(34, spacing: 1),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            [
+                              tr(ex.muscle),
+                              if (widget.planItem != null &&
+                                  ex.kind != ExKind.time)
+                                tr('{0} sets incl. warm-up', [
+                                  widget.planItem!.sets,
+                                ]),
+                              if (ex.kind == ExKind.bodyweight) 'bodyweight',
+                              if (ex.kind == ExKind.time) 'timed',
+                            ].join(' · '),
+                            style: const TextStyle(
+                              color: C.text2,
+                              fontSize: 13,
                             ),
                           ),
-                          onPressed: () => _showHowTo(context),
-                          icon: const Icon(Icons.info_outline, size: 20),
-                        ),
+                          const SizedBox(height: 10),
+                          _LastBox(
+                            exercise: ex,
+                            last: last,
+                            planItem: widget.planItem,
+                            onAdd: _nudge(last?.$1, rec) ? _addWeight : null,
+                          ),
+                          if (ex.kind == ExKind.weight &&
+                              st.settings.showWarmups) ...[
+                            const SizedBox(height: 8),
+                            _warmups(),
+                          ],
+                          const SizedBox(height: 10),
+                          if (ex.kind == ExKind.time)
+                            _timeControls()
+                          else ...[
+                            _weightControls(last?.$1),
+                            const SizedBox(height: 10),
+                            _repsControls(last?.$1),
+                          ],
+                        ],
                       ),
-                    if (rec != null)
-                      Positioned(
-                        right: 12,
-                        bottom: 12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: rec.skipped ? C.cardHi : C.red,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            rec.skipped ? 'SKIPPED' : tr('LOGGED ✓'),
-                            style: disp(16, spacing: 1.5),
-                          ),
-                        ),
-                      ),
+                    ),
                   ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                exName(ex).toUpperCase(),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: disp(34, spacing: 1),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                [
-                  tr(ex.muscle),
-                  if (widget.planItem != null && ex.kind != ExKind.time)
-                    tr('{0} sets incl. warm-up', [widget.planItem!.sets]),
-                  if (ex.kind == ExKind.bodyweight) 'bodyweight',
-                  if (ex.kind == ExKind.time) 'timed',
-                ].join(' · '),
-                style: const TextStyle(color: C.text2, fontSize: 13),
-              ),
-              const SizedBox(height: 10),
-              _LastBox(
-                exercise: ex,
-                last: last,
-                planItem: widget.planItem,
-                onAdd: _nudge(last?.$1, rec) ? _addWeight : null,
-              ),
-              if (ex.kind == ExKind.weight && st.settings.showWarmups) ...[
-                const SizedBox(height: 8),
-                _warmups(),
-              ],
-              const SizedBox(height: 10),
-              if (ex.kind == ExKind.time)
-                _timeControls()
-              else ...[
-                _weightControls(last?.$1),
-                const SizedBox(height: 10),
-                _repsControls(last?.$1),
-              ],
-            ],
+                );
+              },
+            ),
           ),
         ),
         // bottom actions
@@ -653,6 +618,56 @@ class _ExercisePageState extends State<_ExercisePage> {
       ],
     );
   }
+
+  Widget _picture(SetEntry? rec) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ExerciseAnim(ex, radius: 22),
+      Positioned(
+        left: 12,
+        top: 12,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.7),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            '${widget.index + 1} / ${widget.session.exerciseOrder.length}',
+            style: disp(18, spacing: 1.5),
+          ),
+        ),
+      ),
+      if (ex.instructions.isNotEmpty)
+        Positioned(
+          right: 6,
+          top: 6,
+          child: IconButton.filled(
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.black.withValues(alpha: 0.7),
+            ),
+            onPressed: () => _showHowTo(context),
+            icon: const Icon(Icons.info_outline, size: 20),
+          ),
+        ),
+      if (rec != null)
+        Positioned(
+          right: 12,
+          bottom: 12,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: rec.skipped ? C.cardHi : C.red,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              rec.skipped ? 'SKIPPED' : tr('LOGGED ✓'),
+              style: disp(16, spacing: 1.5),
+            ),
+          ),
+        ),
+    ],
+  );
 
   void _showHowTo(BuildContext context) {
     showModalBottomSheet(
@@ -1009,27 +1024,31 @@ class _ControlCard extends StatelessWidget {
   const _ControlCard({required this.label, required this.child, this.trailing});
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+    padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
     decoration: BoxDecoration(
       color: C.card,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
       children: [
-        Row(
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                color: C.text3,
-                fontSize: 12,
-                letterSpacing: 1.4,
-                fontWeight: FontWeight.w800,
+        // fixed height: the +/− chip must not resize the page
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 24),
+          child: Row(
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: C.text3,
+                  fontSize: 12,
+                  letterSpacing: 1.4,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            const Spacer(),
-            ?trailing,
-          ],
+              const Spacer(),
+              ?trailing,
+            ],
+          ),
         ),
         child,
       ],

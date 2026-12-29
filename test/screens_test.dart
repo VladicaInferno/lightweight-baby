@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lightweight_baby/food/meal.dart';
+import 'package:lightweight_baby/food/my_food.dart';
 import 'package:lightweight_baby/health/health_data.dart';
 import 'package:lightweight_baby/main.dart';
 import 'package:lightweight_baby/models.dart';
@@ -15,6 +16,7 @@ import 'package:lightweight_baby/screens/food.dart';
 import 'package:lightweight_baby/screens/food_setup.dart';
 import 'package:lightweight_baby/screens/meal_edit.dart';
 import 'package:lightweight_baby/screens/home.dart';
+import 'package:lightweight_baby/screens/my_foods.dart';
 import 'package:lightweight_baby/screens/plans.dart';
 import 'package:lightweight_baby/screens/progress.dart';
 import 'package:lightweight_baby/screens/exercise_detail.dart';
@@ -165,9 +167,10 @@ void main() {
     WidgetTester tester,
     Widget w,
     String name, {
+    Size size = const Size(1080, 2400), // ~Pixel 9 Pro XL aspect
     Future<void> Function()? act,
   }) async {
-    tester.view.physicalSize = const Size(1080, 2400); // ~Pixel 9 Pro XL aspect
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -247,6 +250,18 @@ void main() {
     st.startSession(st.activePlan!, 0);
     st.active!.currentIndex = 1;
     await shot(tester, WorkoutScreen(key: UniqueKey()), '08_workout_bench');
+    await shot(
+      tester,
+      WorkoutScreen(key: UniqueKey()),
+      '08c_workout_small',
+      size: const Size(945, 1764), // 360×672 dp
+    );
+    await shot(
+      tester,
+      WorkoutScreen(key: UniqueKey()),
+      '08d_workout_tablet',
+      size: const Size(2100, 3150), // 800×1200 dp
+    );
     // last time 12 reps on the bench: the "Lightweight!" prompt shows
     final benchLast = st.lastResult('bench_press', excludeId: st.active!.id)!;
     final keepReps = benchLast.$1.reps;
@@ -329,5 +344,49 @@ void main() {
       ),
       '23_meal_new_photo',
     );
+
+    // calories from the watch and the app's own estimate
+    final ses = st.sessions.last
+      ..watchId = 'w'
+      ..watchSource = 'com.xiaomi.wearable'
+      ..kcalSrc = KcalSrc.hr;
+    await shot(
+      tester,
+      SessionDetailScreen(sessionId: ses.id),
+      '25_session_estimate',
+    );
+    expect(find.text('From Mi Fitness'), findsOneWidget);
+    expect(find.text('≈${ses.calories}'), findsOneWidget);
+
+    st.upsertMyFood(
+      MyFood(
+        id: 'f1',
+        name: 'Whey protein, chocolate',
+        nickname: 'Protein',
+        serving: '1 scoop',
+        servingG: 39,
+        kcal: 140,
+        protein: 30,
+        fat: 1,
+        carbs: 2,
+      ),
+    );
+    await shot(tester, const MyFoodsScreen(), '26_my_products');
+    await shot(tester, MyFoodEditScreen(food: st.myFoods.single), '27_product');
+    await shot(
+      tester,
+      MealEditScreen(
+        meal: Meal(
+          id: 'meal_text',
+          time: DateTime.now(),
+          type: MealType.snack,
+          source: 'text',
+        ),
+        isNew: true,
+      ),
+      '28_meal_products',
+      act: () async => tester.tap(find.text('Protein')),
+    );
+    expect(find.text('Protein ×1'), findsOneWidget);
   });
 }

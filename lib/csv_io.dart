@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'food/meal.dart';
+import 'food/my_food.dart';
 import 'models.dart';
 import 'store.dart';
 
@@ -160,6 +161,18 @@ class CsvIO {
         'carbs_g': m.carbs,
         'source': m.source,
         'value': jsonEncode(m.toJson()),
+      });
+    }
+    for (final f in st.myFoods) {
+      rows.add({
+        'record': 'my_food',
+        'id': f.id,
+        'name': f.name,
+        'calories': f.kcal.round(),
+        'protein_g': f.protein,
+        'fat_g': f.fat,
+        'carbs_g': f.carbs,
+        'value': jsonEncode(f.toJson()),
       });
     }
     st.settings.toJson().forEach((k, v) {
@@ -464,6 +477,17 @@ class CsvIO {
       res.meals++;
     }
     st.meals.sort((a, b) => a.time.compareTo(b.time));
+
+    // products the user eats often
+    for (final m in recs.where((m) => g(m, 'record') == 'my_food')) {
+      try {
+        final f = MyFood.fromJson(
+          Map<String, dynamic>.from(jsonDecode(g(m, 'value')) as Map),
+        );
+        st.myFoods.removeWhere((x) => x.id == f.id);
+        st.myFoods.add(f);
+      } catch (_) {} // an unreadable row is skipped, the rest still imports
+    }
 
     // settings
     final sj = st.settings.toJson();

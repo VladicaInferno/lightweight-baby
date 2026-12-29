@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../food/food_ai.dart';
 import '../food/meal.dart';
+import '../food/my_food.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -152,6 +153,20 @@ class _MealEditScreenState extends State<MealEditScreen> {
     m.note = _note.text.trim();
   }
 
+  /// Writes one serving of a saved product into the note for Claude.
+  void _addMyFood(MyFood f) {
+    final cur = _note.text.trimRight();
+    final sep = cur.isEmpty
+        ? ''
+        : cur.endsWith(',')
+        ? ' '
+        : ', ';
+    setState(() {
+      _note.text = '$cur$sep${f.label} ×1';
+      _note.selection = TextSelection.collapsed(offset: _note.text.length);
+    });
+  }
+
   Future<void> _estimate() async {
     _read();
     if (!_hasPhoto && m.note.isEmpty) {
@@ -168,6 +183,7 @@ class _MealEditScreenState extends State<MealEditScreen> {
         modelKey: AppStore.instance.settings.aiModel,
         jpeg: jpeg,
         text: m.note,
+        context: foodContext(AppStore.instance),
       );
       if (!mounted) return;
       if (!e.isFood) {
@@ -323,6 +339,21 @@ class _MealEditScreenState extends State<MealEditScreen> {
                   : tr('e.g. rice ~250 g, cooked in 1 tbsp oil'),
             ),
           ),
+          if (AppStore.instance.myFoods.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final f in AppStore.instance.myFoods)
+                    ActionChip(
+                      avatar: const Icon(Icons.add, size: 16),
+                      label: Text(f.label),
+                      onPressed: () => _addMyFood(f),
+                    ),
+                ],
+              ),
+            ),
           const SizedBox(height: 8),
           if (m.source != 'manual' || textOnly) ...[
             if (m.model == null)

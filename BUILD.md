@@ -55,3 +55,23 @@ active calories (one source app per day), else BMR × activity factor. Drive: fo
 daily_nutrition.csv, profile.csv and food/YYYY-MM-DD_HH-MM_<meal>.jpg (each photo uploaded once,
 renamed if the meal time changes). Health Connect additionally reads STEPS and
 BASAL_METABOLIC_RATE.
+
+## Workout calories (v1.7)
+Session.calories = active kcal (WatchWorkout.kcal: active first, total only when there is no active).
+Mi Fitness writes only active calories to Health Connect, no total per workout. workoutKcal() in
+watch_match.dart sums the records and handles blocks that cross the workout's bounds. The raw records
+go to Drive as watch_kcal_records.csv, to compare with the watch. The heart-rate estimate (Keytel) has
+resting energy (Mifflin-St Jeor) taken off.
+
+## Exercise page (v1.7)
+Never scrolls. ZoomToFit (lib/zoom_to_fit.dart) scales the blocks to the height, the picture takes
+what is left. test/workout_fit_test.dart checks phones, large text and tablets.
+
+## No notification access
+Do not add a NotificationListenerService (v1.7.0 had one for a music bar, since removed): Play
+Protect refuses to install sideloaded APKs that declare one.
+
+## My products (v1.7)
+lib/food/my_food.dart, screens/my_foods.dart. foodContext() puts products and settings.foodNote in
+front of each estimate. FoodAI.lookupProduct() uses the web_search server tool (max 3 searches, handles
+pause_turn). CSV record `my_food`.
